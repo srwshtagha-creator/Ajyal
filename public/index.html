@@ -118,6 +118,12 @@ body[data-age="14"] .node .lbl{flex:1;font-size:16px}
 .opt.sel{border-color:var(--acc)}
 .opt.ok{background:#d9f6ee;border-color:#2f9e7f;color:#0c3b30}
 .opt.no{background:#fbeee0;border-color:#c47f1c;color:#5a3500}
+.sortl{display:grid;gap:10px}.srow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;background:var(--tint);border:2px solid transparent;border-radius:16px;padding:10px 14px}
+.srow .sx{font-weight:600;flex:1 1 180px}.srow .sb{display:flex;gap:8px;flex-wrap:wrap}.srow.ok{border-color:#2f9e7f;background:#d9f6ee}.srow.no{border-color:#c47f1c;background:#fbeee0}
+.seq{list-style:none;counter-reset:q;padding:0;margin:0 0 12px;display:grid;gap:8px;min-height:24px}.seq li{counter-increment:q;display:flex;gap:10px;align-items:center}
+.seq li::before{content:counter(q);width:34px;height:34px;flex:none;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-weight:800}
+.seq .opt{flex:1}.pool{display:grid;gap:8px;padding-top:12px;border-top:2px dashed var(--line)}
+.revc{display:flex;gap:14px;align-items:center;width:100%;text-align:start;margin-top:16px;border:2px solid var(--line)}
 .fb{margin-top:14px;padding:14px 16px;border-radius:16px;font-weight:600}
 .fb.ok{background:#d9f6ee;color:#0c3b30}.fb.no{background:#fbeee0;color:#5a3500}
 .draft{font-size:13px;color:var(--soft);margin:0 0 10px}
@@ -184,6 +190,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600;min-height:44px;disp
 <script src="lessons-safe.js"></script>
 <script src="lessons-story.js"></script>
 <script src="lessons-study.js"></script>
+<script src="lessons-activities.js"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -255,6 +262,15 @@ study:{7:['حقيبتي جاهزة','وقت الواجب ووقت اللعب','�
 const L={}; /* lessons live in lessons-*.js */
 for(const [t,l] of Object.entries(window.AJ_L||{}))if(!L[t])L[t]=l;
 const BYID={};for(const [t,l] of Object.entries(L)){l.title=t;BYID[l.id]=l}
+/* interactive activities (sort / order) go in before a lesson's first question */
+for(const [id,a] of Object.entries(window.AJ_ACT||{})){const l=BYID[id];if(!l||l.steps.some(s=>s.t===a.t))continue;
+ const at=l.steps.findIndex(s=>s.t==='q');l.steps.splice(at<0?l.steps.length:at,0,Object.assign({k:'نشاط'},a))}
+/* review: questions come back after 1, 3, 7 and 21 days; a miss starts over */
+const REV_DAYS=[1,3,7,21];
+function recordRev(key,ok){const r=S.rev||(S.rev={});const c=r[key]||{n:0};
+ const n=ok?c.n+1:0;if(n>REV_DAYS.length){delete r[key];return}
+ r[key]={n,due:Date.now()+REV_DAYS[Math.max(0,n-1)]*864e5}}
+function dueRev(){const now=Date.now();return Object.entries(S.rev||{}).filter(([k,v])=>v.due<=now&&BYID[k.split(':')[0]]?.steps[+k.split(':')[1]]?.t==='q').sort((a,b)=>a[1].n-b[1].n||a[1].due-b[1].due).map(([k])=>k)}
 
 /* chess: mate in one, white to move */
 const CHESS=[
@@ -282,7 +298,7 @@ const CFG=window.AJYAL_CONFIG||{};
 const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
 const sb=CLOUD?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const KEY='ajyal.v1';
-const blank=()=>({v:1,setup:false,nick:'',age:'11',g:'m',pin:'',consentAt:'',done:{},chess:{},puz:{},hw:[],days:[],log:[],bank:{goal:'',target:0,saved:0},updated:0});
+const blank=()=>({v:1,setup:false,nick:'',age:'11',g:'m',pin:'',consentAt:'',done:{},chess:{},puz:{},hw:[],days:[],log:[],bank:{goal:'',target:0,saved:0},rev:{},revN:0,updated:0});
 let S=blank();
 if(!CLOUD){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){}}
 let saveT=null,tts=null,dirty=false;
@@ -502,7 +518,7 @@ function onboarding(){
 }
 
 /* ---------- main shell ---------- */
-function stars(){return Object.values(S.done).reduce((a,d)=>a+(d.stars||0),0)+Object.keys(S.chess).length+Object.keys(S.puz).length}
+function stars(){return Object.values(S.done).reduce((a,d)=>a+(d.stars||0),0)+Object.keys(S.chess).length+Object.keys(S.puz).length+(S.revN||0)}
 function render(){
  if(CLOUD){
   if(BOOT==='loading')return loadingView();
@@ -542,7 +558,9 @@ function vPath(){
  ${bk.target?'':`<input type="text" id="bg" maxlength="30" placeholder="هدفي: مثل سماعات" style="flex:2 1 160px"><input type="number" id="bt" min="0" step="250" placeholder="ثمنه بالدينار" inputmode="numeric" style="flex:1 1 120px">`}
  <input type="number" id="ba" min="0" step="250" placeholder="ادّخرت اليوم" inputmode="numeric" style="flex:1 1 120px"><button class="btn acc" type="submit" style="background:#F0518A;color:#fff;box-shadow:0 4px 0 #c93a6e">${bk.target?g('أضف','أضيفي'):g('احفظ','احفظي')}</button></form>
  <p class="small muted" style="margin:8px 0 0">حصّالة للتدريب فقط: أرقام تكتبها أنت، وليست نقوداً حقيقية.</p></div>`;
- return head+cats+goal+(a==='7'?'':piggy)+order.map(tk=>{
+ const due=dueRev();
+ const revc=due.length?`<button class="card revc c-think" id="openrev"><span class="tile">${IL.bulb}</span><span><b>مراجعة سريعة</b><br><span class="small muted">${({1:'سؤال واحد',2:'سؤالان'})[Math.min(5,due.length)]||Math.min(5,due.length)+' أسئلة'} من دروس ${g('أنهيتها','أنهيتِها')}. المراجعة تثبّت ما ${g('تعلمته','تعلمتِه')}.</span></span></button>`:'';
+ return head+cats+goal+revc+(a==='7'?'':piggy)+order.map(tk=>{
   const titles=TITLES[tk][a]||[];if(!titles.length)return'';
   const t=TR[tk];
   return `<section class="track ${t.c}" id="tr-${tk}"><div class="trackhead"><span class="tile">${IL[t.ic]}</span><div><h3>${t.n}</h3><small>${titles.length} ${titles.length>10?'درساً':'دروس'} لعمر ${({7:'7–10',11:'11–13',14:'14–17'})[a]}</small></div></div>
@@ -558,10 +576,17 @@ function openLesson(id){
  LS={l,i:0,t0:Date.now(),wrong:0,qs:0,firstOk:0,tried:false,order:null};
  drawLesson();
 }
+function openReview(){
+ const keys=dueRev().slice(0,5);if(!keys.length)return;
+ const steps=keys.map(k=>{const [id,si]=k.split(':');const l=BYID[id];return Object.assign({},l.steps[+si],{k:'مراجعة · '+l.title})});
+ LS={l:{title:'مراجعة سريعة',tr:'think',age:'',steps,review:true,keys},i:0,t0:Date.now(),wrong:0,qs:0,firstOk:0,tried:false,order:null};
+ touchDay();drawLesson();
+}
 function closeLesson(){LS=null;$('#ovl').innerHTML='';tts?.stop?.();render()}
 function stepText(s){
  const strip=h=>String(h).replace(/<[^>]+>/g,'');
  if(s.t==='q')return s.q+'. '+s.o.join('، ');
+ if(s.t==='sort'||s.t==='order')return s.q+' '+s.items.map(x=>Array.isArray(x)?x[0]:x).join('، ');
  if(Array.isArray(s.x))return s.x.map(strip).join(' ')+(s.after?' '+s.after:'');
  return strip(s.x)+(s.after?' '+s.after:'');
 }
@@ -575,31 +600,69 @@ function drawLesson(){
  else if(s.t==='l')b=`<ul class="rule">${s.x.map(x=>`<li>${x}</li>`).join('')}</ul>`;
  else if(s.t==='r')b=`<ol class="rule">${s.x.map(x=>`<li><span>${x}</span></li>`).join('')}</ol>${s.after?`<p style="margin-top:16px">${s.after}</p>`:''}`;
  else if(s.t==='q'){LS.order=shuffle(s.o.map((_,k)=>k));b=`<h2>${esc(s.q)}</h2><div class="opts" role="group">${LS.order.map(k=>`<button class="opt" data-k="${k}">${esc(s.o[k])}</button>`).join('')}</div><div id="fb" aria-live="polite"></div>`}
+ else if(s.t==='sort'){LS.pick={};LS.order=shuffle(s.items.map((_,k)=>k));b=`<h2>${esc(s.q)}</h2><div class="sortl">${LS.order.map(k=>`<div class="srow" data-k="${k}"><span class="sx">${esc(s.items[k][0])}</span><span class="sb">${s.bins.map((n,j)=>`<button type="button" class="chip" data-b="${j}" aria-pressed="false">${esc(n)}</button>`).join('')}</span></div>`).join('')}</div><div id="fb" aria-live="polite"></div>`}
+ else if(s.t==='order'){LS.seq=[];LS.order=shuffle(s.items.map((_,k)=>k));if(LS.order.every((k,j)=>k===j))LS.order.reverse();b=`<h2>${esc(s.q)}</h2><p class="small muted" style="margin-top:-6px">${g('اضغط','اضغطي')} على الخطوات بالترتيب. ${g('اضغط','اضغطي')} على خطوة مختارة لإرجاعها.</p><ol class="seq" id="seq"></ol><div class="pool" id="pool"></div><div id="fb" aria-live="polite"></div>`}
  else if(s.t==='m')b=`<div class="card" style="background:#fdf4e0;border:0;box-shadow:none"><h2>مهمة صغيرة في الحياة الحقيقية</h2><p class="scene" style="margin:0">${esc(s.x)}</p></div><p class="muted" style="margin-top:14px">لا أحد يراقب المهمة. ${g('هي لك أنت.','هي لكِ أنتِ.')}</p>`;
  const canTalk=!!tts;
  $('#ovl').innerHTML=`<div class="ov ${TR[l.tr]?.c||'c-study'}" role="dialog" aria-modal="true" aria-label="${esc(l.title)}">
  <div class="bar"><button class="iconbtn" id="lx" aria-label="إغلاق">${I.x}</button><div class="prog"><i style="width:${Math.round(i/n*100)}%"></i></div>${canTalk?`<button class="iconbtn" id="lspk" aria-label="اقرأ لي">${I.spk}</button>`:''}</div>
  <div class="body"><p class="draft">${esc(l.title)} · لعمر ${l.age} · مسودة تجريبية لم تُراجع بعد</p><div class="kind">${esc(s.k)}</div>${b}</div>
- <div class="foot"><div class="in"><button class="btn acc wide" id="lnext" ${s.t==='q'?'disabled':''}>${s.t==='q'?g('اختر إجابة','اختاري إجابة'):i===n-1?'أنهيت الدرس':'التالي'}</button></div></div></div>`;
+ <div class="foot"><div class="in"><button class="btn acc wide" id="lnext" ${ACT[s.t]?'disabled':''}>${s.t==='q'?g('اختر إجابة','اختاري إجابة'):ACT[s.t]?g('تحقّق','تحقّقي'):i===n-1?(l.review?'أنهيت المراجعة':'أنهيت الدرس'):'التالي'}</button></div></div></div>`;
  $('#lx').onclick=closeLesson;
  if($('#lspk'))$('#lspk').onclick=()=>tts.speak(stepText(s),{language:'ar'}).catch(()=>{});
- $('#lnext').onclick=()=>{LS.i++;drawLesson();$('.ov')?.scrollTo(0,0)};
+ $('#lnext').onclick=()=>{if((s.t==='sort'||s.t==='order')&&!LS.ok)return checkAct(s);LS.i++;drawLesson();$('.ov')?.scrollTo(0,0)};
+ if(s.t==='sort'||s.t==='order'){LS.qs++;LS.tried=false;bindAct(s)}
  if(s.t==='q'){LS.qs++;
   $('.opts').addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o||LS.ok)return;
    const k=+o.dataset.k,ok=k===s.a;
    if(!LS.tried&&ok)LS.firstOk++;
    if(!ok)LS.wrong++;
+   if(!LS.tried)recordRev(l.review?l.keys[i]:l.id+':'+i,ok);
    LS.tried=true;
    o.classList.add(ok?'ok':'no');
-   $('#fb').innerHTML=ok?`<div class="fb ok">${g('أحسنت','أحسنتِ')}! إجابة صحيحة.</div>`:`<div class="fb no">${esc(s.w)} ${g('جرّب','جرّبي')} مرة أخرى.</div>`;
+   const why=/^(ارجع|فكّر|فكر)/.test(s.w)?'':` <span style="font-weight:500">${esc(s.w)}</span>`;
+   $('#fb').innerHTML=ok?`<div class="fb ok">${g('أحسنت','أحسنتِ')}! إجابة صحيحة.${why}</div>`:`<div class="fb no">${esc(s.w)} ${g('جرّب','جرّبي')} مرة أخرى.</div>`;
    if(ok){LS.ok=true;const nb=$('#lnext');nb.disabled=false;nb.textContent='التالي';$('.opts').querySelectorAll('.opt').forEach(x=>{if(x!==o)x.disabled=true})}
    else o.disabled=true;
   });
  }
  if(S.age==='7'&&tts&&LS.autoplay)tts.speak(stepText(s),{language:'ar'}).catch(()=>{});
 }
+const ACT={sort:1,order:1,q:1};
+function bindAct(s){
+ const nb=$('#lnext');
+ if(s.t==='sort'){
+  $('.sortl').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||LS.ok)return;const row=c.closest('.srow');
+   row.classList.remove('no');row.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===c)));LS.pick[row.dataset.k]=+c.dataset.b;
+   nb.disabled=Object.keys(LS.pick).length<s.items.length});
+ }else{
+  const draw=()=>{$('#seq').innerHTML=LS.seq.map((k,j)=>`<li><button type="button" class="opt" data-k="${k}" data-j="${j}">${esc(s.items[k])}</button></li>`).join('');
+   $('#pool').innerHTML=LS.order.filter(k=>!LS.seq.includes(k)).map(k=>`<button type="button" class="opt" data-k="${k}">${esc(s.items[k])}</button>`).join('');
+   nb.disabled=LS.ok||LS.seq.length<s.items.length};
+  LS.drawSeq=draw;draw();
+  $('#pool').addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o||LS.ok)return;LS.seq.push(+o.dataset.k);$('#fb').innerHTML='';draw()});
+  $('#seq').addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o||LS.ok)return;LS.seq.splice(+o.dataset.j,1);$('#fb').innerHTML='';draw()});
+ }
+}
+function checkAct(s){
+ const nb=$('#lnext');let bad=0;
+ if(s.t==='sort'){document.querySelectorAll('.srow').forEach(r=>{const k=+r.dataset.k,ok=LS.pick[k]===s.items[k][1];r.classList.toggle('ok',ok);r.classList.toggle('no',!ok);if(!ok)bad++})}
+ else{document.querySelectorAll('#seq .opt').forEach(o=>{const ok=+o.dataset.k===+o.dataset.j;o.classList.toggle('ok',ok);o.classList.toggle('no',!ok);if(!ok)bad++})}
+ if(!LS.tried&&!bad)LS.firstOk++;
+ if(bad)LS.wrong++;
+ LS.tried=true;
+ if(!bad){LS.ok=true;nb.disabled=false;nb.textContent='التالي';$('#fb').innerHTML=`<div class="fb ok">${g('أحسنت','أحسنتِ')}! كلها صحيحة. <span style="font-weight:500">${esc(s.w)}</span></div>`}
+ else{nb.disabled=s.t==='sort'?false:true;
+  $('#fb').innerHTML=`<div class="fb no">${bad===1?'واحدة في المكان الخطأ':`${bad} في المكان الخطأ`}، ${g('ملوّنة','ملوّنة')} بالبرتقالي. ${s.t==='sort'?g('غيّرها ثم تحقّق مرة أخرى.','غيّريها ثم تحقّقي مرة أخرى.'):g('اضغط عليها لإرجاعها، ثم أكمل الترتيب.','اضغطي عليها لإرجاعها، ثم أكملي الترتيب.')}</div>`}
+}
 function drawDone(){
- const {l}=LS;const ms=Math.min(Date.now()-LS.t0,30*60e3);
+ const {l}=LS;
+ if(l.review){S.revN=(S.revN||0)+1;touchDay();addLog('review',`${S.nick} ${g('راجع','راجعت')} ${({1:'سؤالاً واحداً',2:'سؤالين'})[l.steps.length]||l.steps.length+' أسئلة'} من دروس سابقة.`);save();
+  $('#ovl').innerHTML=`<div class="ov" role="dialog" aria-modal="true"><div class="body cele">${rafiq('happy').replace('class="raf"','class="raf" style="width:150px"')}
+  <h1>${g('أحسنت','أحسنتِ')} يا ${nick()}!</h1><div class="stars">${IL.star}</div>
+  <p class="scene">${LS.wrong?'ما أخطأت فيه سيعود لك بعد يوم لتتمرّن عليه.':'ثبّتّ كل الأسئلة. ستعود بعد أيام أطول.'}</p>
+  <div style="margin-top:22px"><button class="btn acc wide" id="ldone">العودة إلى المسار</button></div></div></div>`;
+  $('#ldone').onclick=closeLesson;return}const ms=Math.min(Date.now()-LS.t0,30*60e3);
  const st=LS.qs?Math.max(1,3-Math.min(2,LS.wrong)):3;
  const prev=S.done[l.id];
  S.done[l.id]={at:Date.now(),stars:Math.max(st,prev?.stars||0),first:LS.firstOk,total:LS.qs,ms:(prev?.ms||0)+ms};
@@ -759,6 +822,7 @@ function bindParent(){
 function bind(){
  document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab!=='parent')parentOK=false;render();scrollTo(0,0)});
  document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const id=n.dataset.l;if(id){touchDay();openLesson(id)}else toast('«'+n.dataset.t+'» قيد الكتابة والمراجعة، ويصل قريباً.')});
+ $('#openrev')?.addEventListener('click',openReview);
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.getElementById('tr-'+b.dataset.go)?.scrollIntoView({behavior:'smooth'}));
  document.querySelectorAll('[data-gotab]').forEach(b=>b.onclick=()=>{tab=b.dataset.gotab;render();scrollTo(0,0)});
  $('#bankf')?.addEventListener('submit',e=>{e.preventDefault();const bk=S.bank;
