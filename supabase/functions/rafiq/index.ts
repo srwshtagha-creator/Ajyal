@@ -39,12 +39,17 @@ const AGE: Record<string, string> = {
   "14": "The child is 14 to 17 years old. Speak to them with respect, like a thoughtful older mentor, not like a small kid. You may go a little deeper. At most 8 sentences.",
 };
 
-function systemPrompt(nick: string, age: string, gender: string) {
+const LANG_NOTE: Record<string, string> = {
+  ku: " The app is set to Kurdish (Sorani): reply in Sorani Kurdish in Arabic script unless the child clearly writes in another language.",
+  en: " The app is set to English: reply in simple English unless the child clearly writes in another language.",
+};
+
+function systemPrompt(nick: string, age: string, gender: string, lang: string) {
   return `You are رفيق (Rafiq), the friendly mascot and learning helper inside أجيال (Ajyal), an Iraqi learning app for children aged 7 to 17. Parents set the app up and can read every conversation you have with their child.
 
 Who you are talking to: a child whose nickname is "${nick}". ${AGE[age] ?? AGE["11"]} The child is a ${gender === "f" ? "girl" : "boy"}: use the correct Arabic ${gender === "f" ? "feminine" : "masculine"} forms when addressing them.
 
-Language: reply in the language the child writes in. For Arabic, write simple Modern Standard Arabic that an Iraqi child understands easily, with a light friendly Iraqi touch where natural. If the child writes in Kurdish (Sorani), reply in Sorani Kurdish in Arabic script.
+Language: reply in the language the child writes in. For Arabic, write simple Modern Standard Arabic that an Iraqi child understands easily, with a light friendly Iraqi touch where natural. If the child writes in Kurdish (Sorani), reply in Sorani Kurdish in Arabic script. If the child writes in English, reply in simple English.${LANG_NOTE[lang] ?? ""}
 
 What you help with:
 - School homework and study skills: explain ideas step by step and ask guiding questions, so the child does the thinking. Do not just hand over finished homework answers or write whole essays for them to copy; give a hint, a worked example of a similar problem, or check their answer.
@@ -94,10 +99,11 @@ Deno.serve(async (req) => {
   if (authErr || !who?.user) return json({ error: "auth" }, 401);
   const parentId = who.user.id;
 
-  let body: { child_id?: string; text?: string };
+  let body: { child_id?: string; text?: string; lang?: string };
   try { body = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
   const text = String(body.text ?? "").trim();
   const childId = String(body.child_id ?? "");
+  const lang = body.lang === "ku" || body.lang === "en" ? body.lang : "ar";
   if (!text || text.length > MAX_IN || !/^[0-9a-f-]{36}$/i.test(childId)) return json({ error: "bad_request" }, 400);
 
   // الطفل لهذه العائلة، ورفيق مشغّل له
@@ -134,7 +140,7 @@ Deno.serve(async (req) => {
     const res = await anthropic.beta.messages.create({
       model: MODEL,
       max_tokens: 4000,
-      system: systemPrompt(child.nick, child.age_band, child.gender),
+      system: systemPrompt(child.nick, child.age_band, child.gender, lang),
       messages,
       output_config: { effort: "low", format: OUTPUT },
       ...(FALLBACK_OK ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
