@@ -33,16 +33,16 @@ alter table public.children enable row level security;
 drop policy if exists "own family" on public.families;
 create policy "own family" on public.families
   for all to authenticated
-  using (parent_id = auth.uid()) with check (parent_id = auth.uid());
+  using (parent_id = (select auth.uid())) with check (parent_id = (select auth.uid()));
 
 drop policy if exists "own children" on public.children;
 create policy "own children" on public.children
   for all to authenticated
-  using (parent_id = auth.uid()) with check (parent_id = auth.uid());
+  using (parent_id = (select auth.uid())) with check (parent_id = (select auth.uid()));
 
 -- تحديث وقت التعديل، وحد أقصى 8 أطفال للعائلة
 create or replace function public.children_guard() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.updated_at := now();
   if tg_op = 'INSERT' and (select count(*) from public.children where parent_id = new.parent_id) >= 8 then
