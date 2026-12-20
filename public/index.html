@@ -68,7 +68,7 @@ header.top .in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;alig
 .stat svg{width:22px;height:22px}
 /* bottom nav */
 nav.tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:#fff;box-shadow:0 -6px 20px rgba(16,40,61,.06);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.tabs button{background:none;border:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600;color:var(--soft)}
 nav.tabs button .tile{width:40px;height:34px;border-radius:12px;background:transparent}
 nav.tabs button .tile svg{width:28px;height:28px}
@@ -158,6 +158,19 @@ body[data-age="14"] .node .lbl{flex:1;font-size:16px}
 .moment svg{width:64px;height:64px}
 .dinner{background:#fdf4e0;color:#4a3305;border-radius:var(--r);padding:22px}
 .dinner h3,.moment h3{margin:0 0 6px}
+/* rafiq chat */
+nav.tabs button .tile .raf{width:30px;height:30px}
+.chat{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.bub{max-width:86%;padding:12px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.bub.r{background:#E6FAF4;border-start-start-radius:6px;align-self:flex-start}
+.bub.c{background:#F0EBFF;border-start-end-radius:6px;align-self:flex-end}
+.bub.typing{color:var(--soft)}
+.rrow{display:flex;gap:8px;align-items:flex-end}.rrow .raf{width:40px;flex:none}
+.chatf{position:sticky;bottom:76px;display:flex;gap:8px;background:#fff;padding:10px 0}
+.chatf textarea{flex:1;min-height:52px;max-height:140px;resize:none;border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:inherit}
+.starters{display:flex;flex-wrap:wrap;gap:8px}
+.flagw{border:2px solid #FF7A45;background:#FFF0E6}
+.flagp{border:2px solid #E0A100;background:#FFF3D6}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--ivory);padding:12px 20px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw;text-align:center}
 .onb{min-height:100%;display:flex;flex-direction:column}
 .onb .hero2{background:#e3f7f0;color:var(--ink);padding:28px 16px 34px;text-align:center}
@@ -549,12 +562,12 @@ function render(){
   if(!CUR)return KIDS.length&&!ADDING?pickerView():onboarding();
  }else if(!S.setup)return onboarding();
  document.body.dataset.age=S.age;
- const view={path:vPath,games:vGames,hw:vHw,parent:vParent}[tab]();
+ const view={path:vPath,games:vGames,hw:vHw,rafiq:vRafiq,parent:vParent}[tab]();
  $('#app').innerHTML=`<header class="top"><div class="in"><div class="brand"><span style="width:34px;display:inline-block">${rafiq()}</span>أجيال</div>
  <span class="stat" title="نجوم">${IL.star}<span>${stars()}</span></span></div></header>
  <main class="wrap">${view}</main>
  <nav class="tabs" aria-label="الأقسام"><div class="in">
- ${[['path','المسار',IL.path,'c-money'],['games','الألعاب',IL.game,'c-chess'],['hw','واجباتي',IL.book,'c-study'],['parent','للأهل',IL.home,'c-home']].map(([k,n,ic,c])=>`<button data-tab="${k}" class="${c}" ${tab===k?'aria-current="page"':''}><span class="tile">${ic}</span><span>${n}</span></button>`).join('')}
+ ${[['path','المسار',IL.path,'c-money'],['games','الألعاب',IL.game,'c-chess'],['hw','واجباتي',IL.book,'c-study'],['rafiq','رفيق',rafiq('happy'),'c-money'],['parent','للأهل',IL.home,'c-home']].map(([k,n,ic,c])=>`<button data-tab="${k}" class="${c}" ${tab===k?'aria-current="page"':''}><span class="tile">${ic}</span><span>${n}</span></button>`).join('')}
  </div></nav>`;
  bind();
 }
@@ -740,7 +753,7 @@ function vParent(){
  if(!parentOK)return `<div class="hero" style="grid-template-columns:1fr"><div><h1>لوحة الأهل</h1><p class="muted">هذه الصفحة لولي الأمر. أدخل الرمز السرّي.</p></div></div>
  <form id="pinf" class="card" style="max-width:360px"><label class="f" for="pin2" style="margin-top:0">الرمز السرّي</label><input type="password" id="pin2" class="pin" inputmode="numeric" maxlength="4" autocomplete="off"><p id="perr" class="small" style="color:#c0561c;min-height:1.4em" aria-live="polite"></p><button class="btn wide" type="submit">دخول</button></form>
  ${CLOUD?forgotPinHtml():''}
- <div class="card" style="margin-top:18px"><b>${g('أنت تعرف','أنتِ تعرفين')} ماذا يرى أهلك</b><p class="small muted" style="margin:4px 0 0">يرون الدروس التي أنهيتها، والوقت الذي قضيته في التعلّم، وسؤالاً للحديث معك. لا يرون إجاباتك ولا واجباتك بالتفصيل.</p></div>`;
+ <div class="card" style="margin-top:18px"><b>${g('أنت تعرف','أنتِ تعرفين')} ماذا يرى أهلك</b><p class="small muted" style="margin:4px 0 0">يرون الدروس التي أنهيتها، والوقت الذي قضيته في التعلّم، وسؤالاً للحديث معك، ومحادثاتك مع رفيق. لا يرون إجاباتك في الدروس ولا واجباتك بالتفصيل.</p></div>`;
  const wk=[];const today=parseD(dkey());
  for(let k=6;k>=0;k--){const d=new Date(today);d.setDate(d.getDate()-k);wk.push(d)}
  const dn=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
@@ -773,13 +786,14 @@ function vParent(){
  <label class="f">ولد أم بنت؟ (تغيّر طريقة المخاطبة في الدروس)</label>
  <div class="chips" id="sg">${[['m','ولد'],['f','بنت']].map(([v,n])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${S.g===v}">${n}</button>`).join('')}</div>
  <div class="row" style="margin-top:16px"><button class="btn" id="ssave">حفظ</button><button class="btn ghost" id="sout">خروج من لوحة الأهل</button></div></div>
- <details class="card" style="margin-top:14px"><summary>ما الذي نحفظه عن طفلك؟</summary><p class="small">اسم مستعار، والفئة العمرية، وصيغة المخاطبة، والدروس والألغاز التي أنهاها، وواجباته. لا اسم حقيقي، ولا صور، ولا موقع، ولا رقم هاتف. وتاريخ موافقتك: ${esc(new Date(S.consentAt).toLocaleDateString('ar-IQ'))}.</p>
+ <details class="card" style="margin-top:14px"><summary>ما الذي نحفظه عن طفلك؟</summary><p class="small">اسم مستعار، والفئة العمرية، وصيغة المخاطبة، والدروس والألغاز التي أنهاها، وواجباته، ومحادثاته مع رفيق إن شغّلته (تُحذف تلقائياً بعد 30 يوماً). لا اسم حقيقي، ولا صور، ولا موقع، ولا رقم هاتف. وتاريخ موافقتك: ${esc(new Date(S.consentAt).toLocaleDateString('ar-IQ'))}.</p>
  <button class="btn ghost" id="sreset" style="font-size:15px">حذف كل بيانات طفلي</button></details>
+ ${CLOUD?rafiqParentHtml():''}
  ${CLOUD?familyHtml():''}`;
 }
 function bindParent(){
- if(!parentOK){$('#pinf').addEventListener('submit',async e=>{e.preventDefault();if(await checkPin($('#pin2').value)){parentOK=true;render()}else $('#perr').textContent='الرمز غير صحيح.'});if(CLOUD)bindForgotPin();return}
- if(CLOUD)bindFamily();
+ if(!parentOK){$('#pinf').addEventListener('submit',async e=>{e.preventDefault();if(await checkPin($('#pin2').value)){parentOK=true;RAF.for=null;render()}else $('#perr').textContent='الرمز غير صحيح.'});if(CLOUD)bindForgotPin();return}
+ if(CLOUD){bindFamily();bindRafiqParent()}
  let age=S.age;
  $('#sage').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;age=b.dataset.v;$('#sage').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
  let gg=S.g;
@@ -792,6 +806,86 @@ function bindParent(){
   S=blank();parentOK=false;save();render()};
 }
 
+/* ---------- rafiq (AI helper) ---------- */
+let RAF={for:null,msgs:[],loaded:false,busy:false,err:''};
+const kidRow=()=>KIDS.find(x=>x.id===CUR);
+const RAF_ERR={off:'رفيق متوقف. اطلب من أهلك تشغيله من «للأهل».',limit_child:'خلصت رسائل اليوم مع رفيق. نكمل باچر!',limit_family:'خلصت رسائل العائلة لليوم. نكمل باچر!',limit_global:'رفيق مشغول كلش اليوم. جرّب باچر.',busy:'رفيق مشغول هسة. جرّب بعد دقيقة.',not_configured:'رفيق بعده ما اشتغل. قريباً!'};
+const STARTERS={
+ '7':['ليش السما زرقة؟','علّمني لغز سهل','شلون أجمع فلوس بالحصّالة؟'],
+ '11':['ساعدني أفهم الكسور','شنو الفرق بين الحاجة والرغبة؟','أعطني فكرة لقصة قصيرة'],
+ '14':['شلون أنظّم وقتي للامتحانات؟','شلون أعرف إذا الخبر كاذب؟','اشرح لي الفائدة المركّبة']};
+async function loadRafiq(){
+ if(!CLOUD||!CUR)return;
+ const id=CUR;
+ const {data,error}=await sb.from('rafiq_messages').select('id,role,body,flag,created_at').eq('child_id',id).order('id',{ascending:false}).limit(40);
+ if(CUR!==id)return;
+ RAF={for:id,msgs:error?[]:(data||[]).reverse(),loaded:true,busy:false,err:error?netMsg(error):''};
+ if(tab==='rafiq'||tab==='parent')render();
+}
+function rafBubbles(list){return list.map(m=>m.role==='rafiq'
+ ?`<div class="rrow">${rafiq('happy')}<div class="bub r">${esc(m.body)}</div></div>`
+ :`<div class="bub c">${esc(m.body)}</div>`).join('')}
+function vRafiq(){
+ const head=`<div class="hero"><div><h1>اسأل رفيق</h1><p class="muted" style="margin:0">${g('اسأله','اسأليه')} عن الدراسة، أو المال، أو الألغاز، أو أي شي ${g('تحب','تحبين')} تعرفه.</p></div>${rafiq('happy')}</div>`;
+ if(!CLOUD)return head+`<div class="card"><b>رفيق يحتاج حساب عائلة</b><p class="small muted" style="margin:4px 0 0">في وضع التجربة على هذا الجهاز ما يشتغل رفيق.</p></div>`;
+ const row=kidRow();
+ if(!row?.rafiq_on)return head+`<div class="card c-money"><div class="row"><span class="tile">${IL.home}</span><div><b>رفيق مقفل</b><p class="small muted" style="margin:2px 0 0">${g('اطلب','اطلبي')} من أهلك يشغّلونه من صفحة «للأهل».</p></div></div></div>`;
+ if(RAF.for!==CUR){RAF={for:CUR,msgs:[],loaded:false,busy:false,err:''};setTimeout(loadRafiq,0)}
+ const st=STARTERS[S.age]||STARTERS['11'];
+ return head+`<div class="chat" id="chat" aria-live="polite">
+ ${!RAF.loaded?'<p class="muted">جارٍ التحميل…</p>':RAF.msgs.length?rafBubbles(RAF.msgs):`<div class="rrow">${rafiq('happy')}<div class="bub r">هلا ${nick()}! آني رفيق. شنو ${g('تحب','تحبين')} نتعلّم اليوم؟</div></div>`}
+ ${RAF.busy?`<div class="rrow">${rafiq()}<div class="bub r typing">رفيق يفكّر…</div></div>`:''}
+ </div>
+ ${RAF.err?`<p class="err small" role="alert">${esc(RAF.err)}</p>`:''}
+ ${RAF.loaded&&!RAF.msgs.length?`<div class="starters">${st.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}
+ <form class="chatf" id="chatf"><label class="sr" for="chatin" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">رسالتك لرفيق</label><textarea id="chatin" maxlength="500" rows="1" placeholder="${g('اكتب','اكتبي')} سؤالك…" ${RAF.busy?'disabled':''}></textarea><button class="btn acc" type="submit" ${RAF.busy?'disabled':''}>أرسل</button></form>
+ <p class="small muted">أهلك يقدرون يشوفون محادثاتك مع رفيق. لا ${g('تكتب','تكتبين')} اسمك الحقيقي أو عنوانك أو رقمك أو اسم مدرستك. رفيق برنامج ذكي ويمكن يغلط أحياناً.</p>`;
+}
+async function sendRafiq(text){
+ text=text.trim().slice(0,500);if(!text||RAF.busy)return;
+ const id=CUR;
+ RAF.msgs.push({role:'child',body:text});RAF.busy=true;RAF.err='';touchDay();render();
+ const {data,error}=await sb.functions.invoke('rafiq',{body:{child_id:id,text}});
+ if(CUR!==id)return;
+ RAF.busy=false;
+ if(error||!data?.reply){
+  let code='';try{code=(await error?.context?.json?.())?.error||''}catch(e){}
+  RAF.msgs.pop();RAF.err=RAF_ERR[code]||'ما وصلت الرسالة. تأكّد من الإنترنت وجرّب مرة ثانية.';
+  if(code==='off'){const r=kidRow();if(r)r.rafiq_on=false}
+  render();const t=$('#chatin');if(t)t.value=text;return}
+ RAF.msgs.push({role:'rafiq',body:data.reply});render();
+}
+function bindRafiq(){
+ const c=$('#chat');if(c)c.lastElementChild?.scrollIntoView({block:'nearest'});
+ $('#chatf')?.addEventListener('submit',e=>{e.preventDefault();sendRafiq($('#chatin').value)});
+ $('#chatin')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendRafiq(e.target.value)}});
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>sendRafiq(b.dataset.q));
+}
+function rafiqParentHtml(){
+ const row=kidRow();const on=!!row?.rafiq_on;
+ if(on&&RAF.for!==CUR){RAF={for:CUR,msgs:[],loaded:false,busy:false,err:''};setTimeout(loadRafiq,0)}
+ const fl=RAF.msgs.filter(m=>m.role==='child'&&m.flag!=='none');
+ return `<hr class="sep"><h2>رفيق، المساعد الذكي</h2>
+ <div class="card">
+ <p style="margin-top:0">رفيق يجاوب طفلك على أسئلة الدراسة والفضول بلغة تناسب عمره، ويساعده يفكّر بدل ما يعطيه الحل جاهز. ما يطلب معلومات شخصية، وإذا ذكر طفلك شي يقلق ينصحه يحچي وياكم ونعلّمكم هنا.</p>
+ <ul class="small muted" style="padding-inline-start:20px;margin:0 0 12px">
+ <li>رسائل طفلك تُرسل إلى خدمة Claude من شركة Anthropic حتى تكتب الرد، ولا تُستخدم لتدريبها.</li>
+ <li>تشوف كل المحادثات هنا، وتُحذف تلقائياً بعد 30 يوماً.</li>
+ <li>حد أقصى 20 رسالة لكل طفل باليوم.</li>
+ <li>رفيق برنامج ذكي ويمكن يغلط أحياناً، فلا يغني عن المعلم أو الأهل.</li></ul>
+ <button class="btn ${on?'ghost':'acc'}" id="rtog">${on?'إيقاف رفيق':'شغّل رفيق لطفلي'}</button></div>
+ ${on?`${fl.length?`<div class="card flagw" style="margin-top:14px"><b>انتبه: رسائل تحتاج انتباهك</b>${fl.slice(-5).map(m=>`<p style="margin:8px 0 0">«${esc(m.body)}»<br><span class="small muted">${esc(new Date(m.created_at).toLocaleString('ar-IQ'))} · ${m.flag==='worry'?'قد يحتاج طفلك للحديث معك':'شارك معلومة شخصية'}</span></p>`).join('')}</div>`:''}
+ <details class="card" style="margin-top:14px"><summary>آخر محادثات ${nick()} مع رفيق (${RAF.msgs.filter(m=>m.role==='child').length})</summary>
+ <div class="chat">${!RAF.loaded?'<p class="muted">جارٍ التحميل…</p>':RAF.msgs.length?RAF.msgs.map(m=>`<div class="bub ${m.role==='rafiq'?'r':'c'} ${m.flag==='worry'?'flagw':m.flag==='personal_info'?'flagp':''}">${esc(m.body)}</div>`).join(''):'<p class="muted">لا محادثات بعد.</p>'}</div></details>`:''}`;
+}
+function bindRafiqParent(){
+ $('#rtog')?.addEventListener('click',async e=>{
+  const row=kidRow();if(!row)return;const v=!row.rafiq_on;e.target.disabled=true;
+  const {error}=await sb.from('children').update({rafiq_on:v}).eq('id',CUR);
+  if(error){e.target.disabled=false;toast(netMsg(error));return}
+  row.rafiq_on=v;toast(v?'شغّلنا رفيق.':'أوقفنا رفيق.');render()});
+}
+
 /* ---------- binding ---------- */
 function bind(){
  document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab!=='parent')parentOK=false;render();scrollTo(0,0)});
@@ -802,7 +896,7 @@ function bind(){
   if(!bk.target){const gl=$('#bg').value.trim(),t=+$('#bt').value;if(!gl||!(t>0)){toast('اكتب هدفك وثمنه.');return}bk.goal=gl;bk.target=Math.round(t)}
   const a=+$('#ba').value;if(a>0){const was=bk.saved>=bk.target;bk.saved+=Math.round(a);touchDay();if(!was&&bk.saved>=bk.target)addLog('bank',`${S.nick} ${g('وصل','وصلت')} إلى هدف الحصّالة: «${bk.goal}».`)}
   save();render()});
- if(tab==='games')bindGames();if(tab==='hw')bindHw();if(tab==='parent')bindParent();
+ if(tab==='games')bindGames();if(tab==='hw')bindHw();if(tab==='rafiq')bindRafiq();if(tab==='parent')bindParent();
 }
 
 
