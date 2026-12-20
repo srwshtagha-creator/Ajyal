@@ -11,6 +11,8 @@
   - `fonts/` و`fonts.css` خطّا Baloo Bhaijaan 2 وIBM Plex Sans Arabic (رخصة SIL OFL)، محفوظان هنا فلا يذهب أي طلب إلى Google.
   - `_headers` إعدادات أمان للاستضافة على Cloudflare Pages.
 - `supabase/schema.sql` قاعدة البيانات وقواعد الخصوصية.
+- `supabase/03_friends_challenges.sql` الأصدقاء (بموافقة أهل الطفلين، بلا دردشة) ونقاط مواسم «تحدّي المواد».
+- `public/challenges.js` أسئلة «تحدّي المواد» لكل موسم ومادة وعمر.
 
 ## الخصوصية كما هي مبنية
 
@@ -25,7 +27,7 @@
 
 ### 1. Supabase (تسجيل الدخول وقاعدة البيانات)
 1. أنشئ حساباً مجانياً في supabase.com، ثم مشروعاً جديداً. اختر المنطقة Frankfurt (الأقرب للعراق).
-2. افتح **SQL Editor**، والصق محتوى `supabase/schema.sql`، واضغط **Run**.
+2. افتح **SQL Editor**، والصق محتوى `supabase/schema.sql`، واضغط **Run**. ثم كرّر نفس الشي مع `supabase/03_friends_challenges.sql`.
 3. من **Project Settings ← API** انسخ **Project URL** و**anon / publishable key** إلى `public/config.js`.
 4. من **Authentication ← URL Configuration** ضع رابط الموقع في **Site URL** وفي **Redirect URLs**.
 5. من **Authentication ← Emails** عرّب نصوص رسائل التأكيد واستعادة كلمة السر.

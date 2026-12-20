@@ -285,5 +285,58 @@ const P=[
  [/^اسم مستعار، والفئة العمرية، وصيغة المخاطبة، والدروس والألغاز التي أنهاها، وواجباته، ومحادثاته مع رفيق إن شغّلته \(تُحذف تلقائياً بعد 30 يوماً\)\. لا اسم حقيقي، ولا صور، ولا موقع، ولا رقم هاتف\. وتاريخ موافقتك: (.+)\.$/,
   (m,a)=>`A nickname, age group, how to address your child, the lessons and puzzles they finished, their homework, and their chats with Rafiq if you turn him on (deleted automatically after 30 days). No real name, no photos, no location, no phone number. Your consent date: ${a}.`],
 ];
+// تحدّي المواد والأصدقاء
+Object.assign(D,{
+'تحدّي المواد':'Subject Challenge','أصدقائي':'My friends','الشطرنج والألغاز':'Chess & puzzles','موسم الشتاء':'Winter season',
+'العلوم والأحياء':'Science & biology','اللغة العربية':'Arabic language',
+'رياضيات':'Maths','علوم':'Science','تاريخ':'History','عربي':'Arabic','تربية إسلامية':'Islamic education','التاريخ':'History',
+'كل مرحلة 5 أسئلة. جاوب 3 صح حتى تفتح المرحلة التالية. تگدر تعيد المرحلة متى ما تريد، وتنحسب أحسن نتيجة.':'Each stage has 5 questions. Get 3 right to unlock the next stage. You can replay a stage any time, and your best score counts.',
+'كل مرحلة 5 أسئلة. جاوبي 3 صح حتى تفتح المرحلة التالية. تگدرين تعيدين المرحلة متى ما تريدين، وتنحسب أحسن نتيجة.':'Each stage has 5 questions. Get 3 right to unlock the next stage. You can replay a stage any time, and your best score counts.',
+'الأسئلة مسودة وتُراجع مع معلّمين قبل النشر الواسع.':'Questions are drafts and will be reviewed with teachers before a wide release.',
+'أنت':'You',
+'أصدقاؤك ينافسونك بالنجوم':'Your friends compete with you for stars','أصدقاؤكِ ينافسونكِ بالنجوم':'Your friends compete with you for stars',
+'لا توجد دردشة ولا رسائل. الصداقة تبدأ بعد موافقة أهلك وأهل صديقك.':'There is no chat and no messages. A friendship starts once your parents and your friend’s parents approve.',
+'الأصدقاء يحتاجون حساب عائلة':'Friends need a family account',
+'في وضع التجربة على هذا الجهاز ما تشتغل الصداقة.':'Friends don’t work in demo mode on this device.',
+'رمزك للصداقة':'Your friend code','رمزكِ للصداقة':'Your friend code',
+'أعطِ هذا الرمز لصديق تعرفه بالحقيقة، مثل زميل بالصف. لا تنشره على الإنترنت.':'Give this code to a friend you know in real life, like a classmate. Don’t post it online.',
+'أعطي هذا الرمز لصديق تعرفينه بالحقيقة، مثل زميل بالصف. لا تنشريه على الإنترنت.':'Give this code to a friend you know in real life, like a classmate. Don’t post it online.',
+'رمز صديقك':'Your friend’s code','بانتظار موافقة الأهل':'Waiting for parents to approve','بانتظار موافقة أهلك من «للأهل»':'Waiting for your parents to approve in «Parents»','بانتظار موافقة أهله':'Waiting for their parents to approve',
+'الرمز 8 حروف وأرقام، مثل ABCD-2345.':'The code is 8 letters and numbers, like ABCD-2345.',
+'أُرسل الطلب. ينتظر موافقة أهلك وأهل صديقك.':'Request sent. It needs approval from your parents and your friend’s parents.',
+'هذا الصديق موجود عندك، أو الطلب مرسل من قبل.':'This friend is already added, or the request was already sent.',
+'ما لقينا هذا الرمز. تأكّد منه.':'We couldn’t find that code. Please check it.','هذا رمزك أنت!':'That’s your own code!','وصلت للحد. حاول باچر.':'You’ve reached the limit. Try again tomorrow.','حدث خطأ.':'Something went wrong.',
+'هذه المرحلة قيد الكتابة.':'This stage is still being written.','أكمل المرحلة السابقة أولاً.':'Finish the previous stage first.','حُفظ.':'Saved.','تمت الموافقة.':'Approved.','تم.':'Done.',
+'ما قيمة x؟':'What is x?','النتيجة':'Result','محاولة حلوة!':'Nice try!','انفتحت المرحلة التالية.':'The next stage is unlocked.',
+'تحتاج 3 إجابات صح حتى تفتح المرحلة التالية. الأخطاء جزء من التعلّم.':'You need 3 right answers to unlock the next stage. Mistakes are part of learning.',
+'تحتاجين 3 إجابات صح حتى تفتح المرحلة التالية. الأخطاء جزء من التعلّم.':'You need 3 right answers to unlock the next stage. Mistakes are part of learning.',
+'المرحلة التالية':'Next stage','أعد للنجوم الكاملة':'Replay for all stars','أعد المحاولة':'Try again',
+'الأصدقاء وتحدّي المواد':'Friends and the Subject Challenge',
+'الأصدقاء يرون فقط الاسم المستعار والنجوم والمراحل. لا توجد دردشة. اقبل فقط من يعرفه طفلك بالحقيقة.':'Friends see only the nickname, stars and stages. There is no chat. Only accept someone your child knows in real life.',
+'طلب صداقة ينتظر موافقتك':'Friend request waiting for your approval','أوافق':'Approve','أرفض':'Decline','ينتظر موافقة أهله':'Waiting for their parents','إلغاء':'Cancel','إزالة':'Remove',
+'لا أصدقاء ولا طلبات بعد.':'No friends or requests yet.','إظهار مادة التربية الإسلامية في تحدّي المواد':'Show Islamic education in the Subject Challenge'
+});
+P.push(
+ [/^(.+) · انتهى، والموسم الجديد قريباً$/,(m,a)=>`${t(a)} · ended, new season coming soon`],
+ [/^(\d+) نجمة من (\d+) · (\d+) مراحل$/,(m,a,b,c)=>`${a} of ${b} stars · ${c} stages`],
+ [/^(\d+) من (\d+) نجمة$/,(m,a,b)=>`${a} of ${b} stars`],
+ [/^المرحلة (\d+)$/,(m,a)=>`Stage ${a}`],
+ [/^(\d+) مراحل$/,(m,a)=>`${a} stages`],
+ [/^منافسة الأصدقاء · (.+)$/,(m,a)=>`Friends leaderboard · ${t(a)}`],
+ [/^تحدّي المواد · (.+)$/,(m,a)=>`Subject Challenge · ${t(a)}`],
+ [/^(.+) · (\d+) نجمة$/,(m,a,b)=>`${a.split('، ').map(t).join(', ')} · ${b} stars`],
+ [/^(.+) · المرحلة (\d+)$/,(m,a,b)=>`${t(a)} · Stage ${b}`],
+ [/^(.+) = ؟$/,(m,a)=>`${a} = ?`],
+ [/^كم يساوي (نصف|ربع|ثلث|خُمس) العدد (\d+)؟$/,(m,a,b)=>`What is ${({'نصف':'half','ربع':'a quarter','ثلث':'a third','خُمس':'a fifth'})[a]} of ${b}?`],
+ [/^كم يساوي (\d+)% من (\d+)؟$/,(m,a,b)=>`What is ${a}% of ${b}?`],
+ [/^مساحة مستطيل طوله (\d+) سم وعرضه (\d+) سم؟$/,(m,a,b)=>`Area of a rectangle ${a} cm long and ${b} cm wide?`],
+ [/^(\d+) سم²$/,(m,a)=>`${a} cm²`],
+ [/^الإجابة الصحيحة: (.+)$/,(m,a)=>`Correct answer: ${t(a)}`],
+ [/^(\d+) من 5 إجابات صحيحة\.$/,(m,a)=>`${a} of 5 answers correct.`],
+ [/^(?:أنهيت|أنهيتِ) كل مراحل (.+) لهذا الموسم!$/,(m,a)=>`You finished every ${t(a)} stage this season!`],
+ [/^أصدقاء (.+)$/,(m,a)=>`${a}’s friends`],
+ [/^صديق · (\d+) نجمة هذا الموسم$/,(m,a)=>`Friend · ${a} stars this season`],
+ [/^(.+) (?:عبر|عبرت) المرحلة (\d+) في تحدّي (.+)\.$/,(m,a,b,c)=>`${a} passed stage ${b} in the ${t(c)} challenge.`]
+);
 window.AJ_EN={t(s){if(D[s]!=null)return D[s];for(const [re,f] of P){const m=s.match(re);if(m)return f(...m)}const q=s.split('، ');if(q.length>1&&q.every(x=>D[x]!=null))return q.map(x=>D[x]).join(', ');return s}};
 })();
