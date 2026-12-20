@@ -171,6 +171,32 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600;min-height:44px;disp
 .err{color:#c0561c;min-height:1.4em}
 .linkb{background:none;border:0;color:#1f7a63;font:inherit;font-weight:600;cursor:pointer;padding:8px 0;min-height:44px;text-decoration:underline}
 .sep{height:2px;background:var(--line);margin:22px 0;border:0}
+/* challenges & friends */
+.seg{display:flex;gap:6px;background:var(--tint);padding:5px;border-radius:999px;margin:18px 0 14px}
+.seg button{flex:1;min-height:46px;border:0;border-radius:999px;background:none;font-weight:700;font-size:15px;color:var(--soft);padding:4px 8px}
+.seg button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(16,40,61,.1)}
+.season{background:linear-gradient(135deg,#3B6FF0,#22B8A0);color:#fff;border-radius:var(--r);padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.season .gi{width:64px;height:64px;border-radius:20px;background:#fff;display:grid;place-items:center}.season .gi svg{width:46px;height:46px}
+.season .pbar{background:rgba(255,255,255,.3)}.season .pbar i{background:#FFC93C}
+.subjs{display:grid;gap:14px;margin-top:6px}
+.subj{padding:12px}.subj .trackhead{padding:10px 12px}
+.stg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.st{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px;text-align:center;line-height:1.3}
+.st .c{width:58px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#fff;font-weight:800;font-size:22px;box-shadow:0 5px 0 var(--kd)}
+.st .c svg{width:28px;height:28px}
+.st.done .c{background:#FFC93C;color:#3d2a05;box-shadow:0 5px 0 #E0A400}
+.st.lk .c{background:#EEF1F6;box-shadow:0 5px 0 #D5DCE6}.st.lk .c svg{width:34px;height:34px}
+.expr{font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;font-size:1.3em;unicode-bidi:isolate}
+.chb{display:flex;gap:14px;align-items:center;width:100%;text-align:start;margin-top:16px;font:inherit;color:inherit;cursor:pointer;background:var(--kb);border-color:transparent}
+.chb .tile{background:#fff}
+.codec{text-align:center;margin-top:14px}
+.code{font-family:'Baloo Bhaijaan 2',monospace;font-size:36px;font-weight:800;letter-spacing:4px;color:#2a55c4;margin:4px 0 6px}
+.board2{padding:8px 14px}
+.fr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.fr:last-child{border-bottom:0}
+.fr .nm{flex:1;font-weight:700;line-height:1.35}
+.fr .av{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;background:#E8F0FF;color:#2a55c4;flex:none}
+.fr .rk{width:22px;text-align:center;font-weight:800;color:var(--soft)}
+.fr.me .av{background:#e3f7f0;color:#0c3b30}
 </style>
 </head>
 <body data-age="11">
@@ -178,6 +204,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600;min-height:44px;disp
 <div id="ovl"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
+<script src="challenges.js"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -539,7 +566,7 @@ function onboarding(){
 }
 
 /* ---------- main shell ---------- */
-function stars(){return Object.values(S.done).reduce((a,d)=>a+(d.stars||0),0)+Object.keys(S.chess).length+Object.keys(S.puz).length}
+function stars(){return Object.values(S.done).reduce((a,d)=>a+(d.stars||0),0)+Object.keys(S.chess).length+Object.keys(S.puz).length+chalStars()}
 function render(){
  if(CLOUD){
   if(BOOT==='loading')return loadingView();
@@ -579,7 +606,7 @@ function vPath(){
  ${bk.target?'':`<input type="text" id="bg" maxlength="30" placeholder="هدفي: مثل سماعات" style="flex:2 1 160px"><input type="number" id="bt" min="0" step="250" placeholder="ثمنه بالدينار" inputmode="numeric" style="flex:1 1 120px">`}
  <input type="number" id="ba" min="0" step="250" placeholder="ادّخرت اليوم" inputmode="numeric" style="flex:1 1 120px"><button class="btn acc" type="submit" style="background:#F0518A;color:#fff;box-shadow:0 4px 0 #c93a6e">${bk.target?'أضف':'احفظ'}</button></form>
  <p class="small muted" style="margin:8px 0 0">حصّالة للتدريب فقط: أرقام تكتبها أنت، وليست نقوداً حقيقية.</p></div>`;
- return head+cats+goal+(a==='7'?'':piggy)+order.map(tk=>{
+ return head+cats+goal+chalBanner()+(a==='7'?'':piggy)+order.map(tk=>{
   const titles=TITLES[tk][a]||[];if(!titles.length)return'';
   const t=TR[tk];
   return `<section class="track ${t.c}" id="tr-${tk}"><div class="trackhead"><span class="tile">${IL[t.ic]}</span><div><h3>${t.n}</h3><small>${titles.length} ${titles.length>10?'درساً':'دروس'} لعمر ${({7:'7–10',11:'11–13',14:'14–17'})[a]}</small></div></div>
@@ -660,7 +687,7 @@ function drawDone(){
 let CH=null;
 function dayIdx(n){const d=parseD(dkey());return Math.floor(d/864e5)%n}
 function parseFen(f){const b=[];f.split('/').forEach(r=>{const row=[];for(const c of r){if(/\d/.test(c))for(let k=0;k<+c;k++)row.push('');else row.push(c)}b.push(row)});return b}
-function vGames(){
+function vChess(){
  const di=dayIdx(CHESS.length);
  if(!CH||CH.day!==dkey())CH={day:dkey(),i:di,sel:null,msg:'',solved:!!S.chess[dkey()]};
  const p=CHESS[CH.i],b=parseFen(p.fen);
@@ -683,7 +710,7 @@ function vGames(){
  <div class="row" style="margin-top:14px"><button class="btn ghost" id="pznext">لغز آخر</button></div></div>
  <p class="small muted" style="margin-top:16px">تحدّي الأصدقاء يأتي في التحديث الثاني، بالكود فقط وبموافقة الأهل.</p>`;
 }
-function bindGames(){
+function bindChess(){
  const p=CHESS[CH.i];
  $('#board').addEventListener('click',e=>{const s=e.target.closest('.sq');if(!s||CH.solved)return;const id=s.dataset.sq;
   const b=parseFen(p.fen),f='abcdefgh';const pc=b[8-id[1]][f.indexOf(id[0])];
@@ -775,11 +802,13 @@ function vParent(){
  <div class="row" style="margin-top:16px"><button class="btn" id="ssave">حفظ</button><button class="btn ghost" id="sout">خروج من لوحة الأهل</button></div></div>
  <details class="card" style="margin-top:14px"><summary>ما الذي نحفظه عن طفلك؟</summary><p class="small">اسم مستعار، والفئة العمرية، وصيغة المخاطبة، والدروس والألغاز التي أنهاها، وواجباته. لا اسم حقيقي، ولا صور، ولا موقع، ولا رقم هاتف. وتاريخ موافقتك: ${esc(new Date(S.consentAt).toLocaleDateString('ar-IQ'))}.</p>
  <button class="btn ghost" id="sreset" style="font-size:15px">حذف كل بيانات طفلي</button></details>
+ ${friendsParentHtml()}
  ${CLOUD?familyHtml():''}`;
 }
 function bindParent(){
  if(!parentOK){$('#pinf').addEventListener('submit',async e=>{e.preventDefault();if(await checkPin($('#pin2').value)){parentOK=true;render()}else $('#perr').textContent='الرمز غير صحيح.'});if(CLOUD)bindForgotPin();return}
  if(CLOUD)bindFamily();
+ bindFriendsParent();
  let age=S.age;
  $('#sage').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;age=b.dataset.v;$('#sage').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
  let gg=S.g;
@@ -792,11 +821,177 @@ function bindParent(){
   S=blank();parentOK=false;save();render()};
 }
 
+/* ---------- تحدّي المواد والأصدقاء ---------- */
+const CHD=window.AJ_CH||{seasons:[],subjects:[],q:{}};
+let GSUB='chal',CP=null,FR={for:null,list:null,busy:false,err:''};
+function curSeason(){const t=dkey(),ss=CHD.seasons;return ss.find(s=>t>=s.from&&t<=s.to)||ss.filter(s=>s.from<=t).pop()||ss[0]}
+const seasonOver=()=>dkey()>curSeason().to;
+const subjList=()=>CHD.subjects.filter(x=>!(x.k==='rel'&&S.noRel));
+const subjBy=k=>CHD.subjects.find(x=>x.k===k);
+function chalOf(sid){S.chal=S.chal||{};return S.chal[sid]||{}}
+const sumV=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
+function chalStars(){return Object.values(S.chal||{}).reduce((a,st)=>a+sumV(st),0)}
+function seasonScore(sid=curSeason().id){const st=chalOf(sid);return {score:sumV(st),stages:Object.values(st).filter(v=>v>=3).length}}
+const best=(k,n)=>chalOf(curSeason().id)[k+':'+n]||0;
+const open_=(k,n)=>n===1||best(k,n-1)>=3;
+/* أرقام عشوائية ثابتة: كل الأطفال بنفس العمر يأخذون نفس أسئلة الرياضيات في المرحلة نفسها */
+function rng(seed){let h=2166136261;for(const c of seed){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
+ return()=>{h|=0;h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mathQs(sid,age,n){
+ const R=rng(sid+'|'+age+'|'+n),ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pk=a=>a[Math.floor(R()*a.length)],out=[];
+ const mk=(q,a,ws,u='')=>{const s=[];for(const w of ws)if(w!==a&&w>=0&&Number.isInteger(w)&&!s.includes(w))s.push(w);
+  for(let d=1;s.length<3;d++)for(const w of [a+d,a-d])if(w>=0&&w!==a&&!s.includes(w)&&s.length<3)s.push(w);
+  return [q,a+u,...s.slice(0,3).map(w=>w+u)]};
+ for(let i=0,tries=0;i<5&&tries<60;i++,tries++){let x,y,z;
+  if(age==='7'){
+   if(n===1){x=ri(3,12);y=ri(2,9);out.push(mk(`§${x} + ${y}`,x+y,[x+y+1,x+y-1,x+y+10]))}
+   else if(n===2){x=ri(20,60);y=ri(4,19);out.push(mk(`§${x} − ${y}`,x-y,[x-y+1,x-y-1,x-y+10]))}
+   else{x=ri(2,5);y=ri(2,10);out.push(mk(`§${x} × ${y}`,x*y,[x*y+x,x*y-x,x+y]))}
+  }else if(age==='11'){
+   if(n===1){x=ri(6,12);y=ri(3,12);i%2?out.push(mk(`§${x*y} ÷ ${x}`,y,[y+1,y-1,x])):out.push(mk(`§${x} × ${y}`,x*y,[x*y+x,x*y-y,x*y+10]))}
+   else if(n===2){const [nm,d]=pk([['نصف',2],['ربع',4],['ثلث',3],['خُمس',5]]);x=d*ri(4,15);out.push(mk(`كم يساوي ${nm} العدد ${x}؟`,x/d,[x/d+d,x/d-1,x/2===x/d?x/4:x/2]))}
+   else{if(i%2){x=ri(2,9);y=ri(2,6);z=ri(2,6);out.push(mk(`§${x} + ${y} × ${z}`,x+y*z,[(x+y)*z,x+y+z,x*y+z]))}
+    else{const p=pk([10,20,25,50]);x=(100/p)*ri(2,20);out.push(mk(`كم يساوي ${p}% من ${x}؟`,x*p/100,[x*p/100+5,x*p/100*2,Math.round(x/3)]))}}
+  }else{
+   if(n===1){const p=pk([5,15,30,40,75]);x=20*ri(2,25);out.push(mk(`كم يساوي ${p}% من ${x}؟`,x*p/100,[x*p/100+10,x*(100-p)/100,x*p/1000]))}
+   else if(n===2){const a=ri(2,9),b=ri(1,20);x=ri(2,12);out.push(mk(`§${a}x + ${b} = ${a*x+b}`,x,[x+1,x-1,x+2]).map((v,j)=>j===0?v:'x = '+v))}
+   else{const t=i%3;if(t===0){x=ri(11,19);out.push(mk(`§${x}²`,x*x,[x*2,x*x+x,x*x-1]))}
+    else if(t===1){x=ri(6,15);out.push(mk(`§√${x*x}`,x,[x+1,x*2,x-1]))}
+    else{x=ri(3,12);y=ri(2,10);out.push(mk(`مساحة مستطيل طوله ${x} سم وعرضه ${y} سم؟`,x*y,[2*(x+y),x+y,x*y+x],' سم²'))}}
+  }
+  if(out.slice(0,-1).some(o=>o[0]===out[out.length-1][0])){out.pop();i--}}
+ return out}
+function stageQs(k,n){const sid=curSeason().id;
+ if(k==='math')return mathQs(sid,S.age,n);
+ return ((CHD.q[sid]?.[k]||{})[S.age]||[]).slice((n-1)*5,n*5)}
+const qHtml=q=>q[0]!=='§'?esc(q):q.includes('=')?`<span dir="ltr" class="expr">${esc(q.slice(1))}</span><br>ما قيمة x؟`:`<span dir="ltr" class="expr">${esc(q.slice(1))} = ؟</span>`;
+
+function vChal(){
+ const se=curSeason();if(!se)return '<p class="muted">لا توجد مسابقات بعد.</p>';
+ const {score,stages}=seasonScore(),max=subjList().length*se.stages*5;
+ return `<div class="season"><div><div class="small" style="opacity:.9">${esc(se.n)}${seasonOver()?' · انتهى، والموسم الجديد قريباً':''}</div><b style="font-size:22px">تحدّي المواد</b>
+ <div class="pbar"><i style="width:${max?Math.round(score/max*100):0}%"></i></div><div class="small" style="margin-top:6px;opacity:.9">${score} نجمة من ${max} · ${stages} مراحل</div></div><span class="gi">${IL.star}</span></div>
+ <p class="small muted">كل مرحلة 5 أسئلة. ${g('جاوب','جاوبي')} 3 صح حتى تفتح المرحلة التالية. ${g('تگدر تعيد','تگدرين تعيدين')} المرحلة متى ما ${g('تريد','تريدين')}، وتنحسب أحسن نتيجة.</p>
+ <div class="subjs">${subjList().map(s=>`<div class="card subj ${s.c}"><div class="trackhead"><span class="tile">${IL[{math:'think',sci:'money',hist:'clock',ar:'story',rel:'study'}[s.k]]||IL.star}</span><div><h3>${esc(s.n)}</h3><small>${Array.from({length:se.stages},(_,i)=>best(s.k,i+1)).reduce((a,b)=>a+b,0)} من ${se.stages*5} نجمة</small></div></div>
+ <div class="stg">${Array.from({length:se.stages},(_,i)=>{const n=i+1,b=best(s.k,n),op=open_(s.k,n);
+  return `<button class="st ${b>=3?'done':''} ${op?'':'lk'}" data-sk="${s.k}" data-n="${n}" ${op?'':'aria-disabled="true"'}><span class="c">${op?(b>=3?I.wstar:n):I.lock}</span><span class="small">المرحلة ${n}${b?`<br><b>${b}/5</b>`:''}</span></button>`}).join('')}</div></div>`).join('')}</div>
+ ${CLOUD?boardHtml(true):''}
+ <p class="small muted" style="text-align:center">الأسئلة مسودة وتُراجع مع معلّمين قبل النشر الواسع.</p>`}
+
+function boardHtml(short){
+ if(FR.for!==CUR){FR={for:CUR,list:null,busy:false,err:''};setTimeout(loadFriends,0)}
+ if(!FR.list)return short?'':`<p class="muted">${FR.err||'جارٍ التحميل…'}</p>`;
+ const fr=FR.list.filter(x=>x.status==='friend');
+ if(short&&!fr.length)return '';
+ const me={nick:S.nick,...seasonScore(),me:true};
+ const rows=[me,...fr.map(x=>({nick:x.nick,score:x.score||0,stages:x.stages||0}))].sort((a,b)=>b.score-a.score);
+ return `<h2 style="margin-top:24px">منافسة الأصدقاء · ${esc(curSeason().n)}</h2><div class="card board2">${rows.map((r,i)=>`<div class="fr ${r.me?'me':''}"><span class="rk">${i+1}</span><span class="av">${esc([...r.nick][0]||'؟')}</span><span class="nm">${esc(r.nick)}${r.me?' <span class="tag">أنت</span>':''}<br><span class="small muted">${r.stages} مراحل</span></span><span class="stat">${IL.star}<span>${r.score}</span></span></div>`).join('')}</div>`}
+
+function fmtCode(c){c=String(c||'');return c.slice(0,4)+'-'+c.slice(4)}
+const curKid=()=>KIDS.find(x=>x.id===CUR);
+function vFriends(){
+ const head=`<div class="card c-safe" style="margin-top:6px"><div class="row" style="flex-wrap:nowrap"><span class="tile">${IL.family||IL.home}</span><div><b>${g('أصدقاؤك','أصدقاؤكِ')} ${g('ينافسونك','ينافسونكِ')} بالنجوم</b><p class="small muted" style="margin:2px 0 0">لا توجد دردشة ولا رسائل. الصداقة تبدأ بعد موافقة أهلك وأهل صديقك.</p></div></div></div>`;
+ if(!CLOUD)return head+`<div class="card" style="margin-top:14px"><b>الأصدقاء يحتاجون حساب عائلة</b><p class="small muted" style="margin:4px 0 0">في وضع التجربة على هذا الجهاز ما تشتغل الصداقة.</p></div>`;
+ const k=curKid(),code=k?.friend_code;
+ const list=FR.for===CUR?FR.list:null;
+ const pend=(list||[]).filter(x=>x.status==='pending');
+ return head+`<div class="card codec"><div class="small muted">${g('رمزك','رمزكِ')} للصداقة</div><div class="code" dir="ltr">${code?esc(fmtCode(code)):'…'}</div><p class="small muted" style="margin:0">${g('أعطِ','أعطي')} هذا الرمز لصديق ${g('تعرفه','تعرفينه')} بالحقيقة، مثل زميل بالصف. لا ${g('تنشره','تنشريه')} على الإنترنت.</p></div>
+ <form id="frf" class="card" style="margin-top:14px" novalidate><label class="f" for="frc" style="margin-top:0">رمز صديقك</label>
+ <div class="row" style="flex-wrap:nowrap"><input type="text" id="frc" dir="ltr" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-2345" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" type="submit">أرسل</button></div>
+ <p id="frerr" class="small err" aria-live="polite" style="margin:6px 0 0"></p></form>
+ ${boardHtml(false)}
+ ${pend.length?`<h3 style="margin-top:18px">بانتظار موافقة الأهل</h3><div class="card board2">${pend.map(x=>`<div class="fr"><span class="av">${esc([...x.nick][0]||'؟')}</span><span class="nm">${esc(x.nick)}<br><span class="small muted">${x.need_me?'بانتظار موافقة أهلك من «للأهل»':'بانتظار موافقة أهله'}</span></span></div>`).join('')}</div>`:''}`}
+
+async function loadFriends(){
+ if(!CLOUD||!CUR||FR.busy)return;const id=CUR;FR.busy=true;
+ if(!curKid()?.friend_code){const {data}=await sb.from('children').select('friend_code').eq('id',id).maybeSingle();const k=KIDS.find(x=>x.id===id);if(k&&data)k.friend_code=data.friend_code}
+ const {data,error}=await sb.rpc('friend_list',{p_child:id,p_season:curSeason().id});
+ if(CUR!==id)return;
+ FR={for:id,list:error?[]:data||[],busy:false,err:error?netMsg(error):''};
+ if(tab==='games'||tab==='parent')render()}
+async function syncScore(){
+ if(!CLOUD||!CUR)return;const {score,stages}=seasonScore();
+ await sb.from('season_scores').upsert({child_id:CUR,season:curSeason().id,score,stages,updated_at:new Date().toISOString()},{onConflict:'child_id,season'})}
+
+function openStage(k,n){
+ const qs=stageQs(k,n);if(qs.length<5){toast('هذه المرحلة قيد الكتابة.');return}
+ touchDay();CP={k,n,qs:qs.map(q=>({q:q[0],a:q[1],o:shuffle(q.slice(1))})),i:0,ok:0,picked:false};drawStage()}
+function closeStage(){CP=null;$('#ovl').innerHTML='';render()}
+function drawStage(){
+ const s=subjBy(CP.k),q=CP.qs[CP.i],n=CP.qs.length;
+ $('#ovl').innerHTML=`<div class="ov ${s.c}" role="dialog" aria-modal="true" aria-label="${esc(s.n)}"><div class="bar"><button class="iconbtn" id="cx" aria-label="إغلاق">${I.x}</button><div class="prog"><i style="width:${Math.round(CP.i/n*100)}%"></i></div><span class="small muted">${CP.i+1}/${n}</span></div>
+ <div class="body"><div class="kind">${esc(s.n)} · المرحلة ${CP.n}</div><h2>${qHtml(q.q)}</h2>
+ <div class="opts" role="group">${q.o.map((o,j)=>`<button class="opt" data-j="${j}" dir="auto">${esc(o)}</button>`).join('')}</div><div id="cfb" aria-live="polite"></div></div>
+ <div class="foot"><div class="in"><button class="btn acc wide" id="cnext" disabled>اختر إجابة</button></div></div></div>`;
+ $('#cx').onclick=closeStage;
+ $('.opts').addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o||CP.picked)return;CP.picked=true;
+  const ok=q.o[+o.dataset.j]===q.a;if(ok)CP.ok++;
+  $('.opts').querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(q.o[+x.dataset.j]===q.a)x.classList.add('ok')});
+  if(!ok)o.classList.add('no');
+  $('#cfb').innerHTML=ok?`<div class="fb ok">${g('أحسنت','أحسنتِ')}! إجابة صحيحة.</div>`:`<div class="fb no">الإجابة الصحيحة: ${esc(q.a)}</div>`;
+  const b=$('#cnext');b.disabled=false;b.textContent=CP.i===n-1?'النتيجة':'التالي'});
+ $('#cnext').onclick=()=>{if(CP.i<n-1){CP.i++;CP.picked=false;drawStage()}else stageDone()}}
+function stageDone(){
+ const {k,n,ok}=CP,s=subjBy(k),se=curSeason(),key=k+':'+n;
+ S.chal=S.chal||{};const st=S.chal[se.id]=S.chal[se.id]||{};
+ const was=st[key]||0;st[key]=Math.max(was,ok);
+ const pass=ok>=3,hasNext=n<se.stages;
+ if(pass&&was<3)addLog('chal',`${S.nick} ${g('عبر','عبرت')} المرحلة ${n} في تحدّي ${s.n}.`);
+ save();syncScore();
+ $('#ovl').innerHTML=`<div class="ov" role="dialog" aria-modal="true"><div class="body cele">
+ ${rafiq(pass?'happy':'').replace('class="raf"','class="raf" style="width:140px"')}
+ <h1>${pass?`${g('أحسنت','أحسنتِ')} يا ${nick()}!`:'محاولة حلوة!'}</h1>
+ <div class="stars">${Array.from({length:ok},()=>IL.star).join('')||''}</div>
+ <p class="scene">${ok} من 5 إجابات صحيحة.</p>
+ <p class="muted">${pass?(hasNext?'انفتحت المرحلة التالية.':`${g('أنهيت','أنهيتِ')} كل مراحل ${esc(s.n)} لهذا الموسم!`):`${g('تحتاج','تحتاجين')} 3 إجابات صح حتى تفتح المرحلة التالية. الأخطاء جزء من التعلّم.`}</p>
+ <div class="row" style="justify-content:center;margin-top:22px">${pass&&hasNext?`<button class="btn acc" id="cgo">المرحلة التالية</button>`:''}<button class="btn ${pass&&hasNext?'ghost':'acc'}" id="cagain">${pass?'أعد للنجوم الكاملة':'أعد المحاولة'}</button><button class="btn ghost" id="cback">رجوع</button></div></div></div>`;
+ $('#cback').onclick=closeStage;$('#cagain').onclick=()=>openStage(k,n);$('#cgo')?.addEventListener('click',()=>openStage(k,n+1))}
+
+function vGames(){
+ const subs=[['chal','تحدّي المواد'],['friends','أصدقائي'],['chess','الشطرنج والألغاز']];
+ return `<div class="seg" role="tablist">${subs.map(([k,n])=>`<button role="tab" data-sub="${k}" aria-selected="${GSUB===k}">${n}</button>`).join('')}</div>`
+ +(GSUB==='chal'?vChal():GSUB==='friends'?vFriends():vChess())}
+function bindGames(){
+ document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{GSUB=b.dataset.sub;render()});
+ if(GSUB==='chess')return bindChess();
+ document.querySelectorAll('.st').forEach(b=>b.onclick=()=>{if(b.classList.contains('lk')){toast('أكمل المرحلة السابقة أولاً.');return}openStage(b.dataset.sk,+b.dataset.n)});
+ $('#frf')?.addEventListener('submit',async e=>{e.preventDefault();const c=$('#frc').value.trim(),er=$('#frerr'),b=e.submitter||$('#frf button');
+  if(c.replace(/[^A-Za-z0-9]/g,'').length!==8){er.textContent='الرمز 8 حروف وأرقام، مثل ABCD-2345.';return}
+  b.disabled=true;er.textContent='';
+  const {data,error}=await sb.rpc('friend_request',{p_child:CUR,p_code:c});b.disabled=false;
+  if(error){er.textContent=netMsg(error);return}
+  const m={sent:'أُرسل الطلب. ينتظر موافقة أهلك وأهل صديقك.',exists:'هذا الصديق موجود عندك، أو الطلب مرسل من قبل.',not_found:'ما لقينا هذا الرمز. تأكّد منه.',self:'هذا رمزك أنت!',limit:'وصلت للحد. حاول باچر.'}[data]||'حدث خطأ.';
+  if(data==='sent'){FR.for=null;toast(m);render()}else er.textContent=m});
+}
+function chalBanner(){const se=curSeason();if(!se)return '';const {score}=seasonScore();
+ return `<button class="card c-safe chb" data-chal="1"><span class="tile">${IL.star}</span><span><b>تحدّي المواد · ${esc(se.n)}</b><br><span class="small muted">رياضيات، علوم، تاريخ، عربي${S.noRel?'':'، تربية إسلامية'} · ${score} نجمة</span></span></button>`}
+
+/* للأهل: موافقة طلبات الصداقة، وإعداد المواد */
+function friendsParentHtml(){
+ let fr='';
+ if(CLOUD){const list=FR.for===CUR?FR.list:(boardHtml(true),null);
+  const need=(list||[]).filter(x=>x.need_me),wait=(list||[]).filter(x=>x.status==='pending'&&!x.need_me),ok=(list||[]).filter(x=>x.status==='friend');
+  fr=`<div class="card" style="margin-top:14px"><b>أصدقاء ${nick()}</b><p class="small muted" style="margin:2px 0 8px">الأصدقاء يرون فقط الاسم المستعار والنجوم والمراحل. لا توجد دردشة. اقبل فقط من يعرفه طفلك بالحقيقة.</p>
+  ${!list?'<p class="muted small">جارٍ التحميل…</p>':''}
+  ${need.map(x=>`<div class="fr"><span class="av">${esc([...x.nick][0]||'؟')}</span><span class="nm">${esc(x.nick)}<br><span class="small muted">طلب صداقة ينتظر موافقتك</span></span><span class="row" style="gap:6px"><button class="btn" style="min-height:44px;padding:6px 16px" data-fa="${x.link}" data-ok="1">أوافق</button><button class="btn ghost" style="min-height:44px;padding:6px 16px" data-fa="${x.link}" data-ok="0">أرفض</button></span></div>`).join('')}
+  ${wait.map(x=>`<div class="fr"><span class="av">${esc([...x.nick][0]||'؟')}</span><span class="nm">${esc(x.nick)}<br><span class="small muted">ينتظر موافقة أهله</span></span><button class="linkb" data-fa="${x.link}" data-ok="0">إلغاء</button></div>`).join('')}
+  ${ok.map(x=>`<div class="fr"><span class="av">${esc([...x.nick][0]||'؟')}</span><span class="nm">${esc(x.nick)}<br><span class="small muted">صديق · ${x.score||0} نجمة هذا الموسم</span></span><button class="linkb" data-fa="${x.link}" data-ok="0">إزالة</button></div>`).join('')}
+  ${list&&!list.length?'<p class="small muted" style="margin:0">لا أصدقاء ولا طلبات بعد.</p>':''}</div>`}
+ return `<h2 style="margin-top:22px">الأصدقاء وتحدّي المواد</h2>${fr}
+ <label class="consent" style="margin-top:12px"><input type="checkbox" id="snorel" ${S.noRel?'':'checked'}><span>إظهار مادة التربية الإسلامية في تحدّي المواد</span></label>`}
+function bindFriendsParent(){
+ $('#snorel')?.addEventListener('change',e=>{S.noRel=!e.target.checked;save();toast('حُفظ.')});
+ document.querySelectorAll('[data-fa]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+  const {error}=await sb.rpc('friend_answer',{p_link:b.dataset.fa,p_ok:b.dataset.ok==='1'});
+  if(error){b.disabled=false;toast(netMsg(error));return}
+  FR.for=null;toast(b.dataset.ok==='1'?'تمت الموافقة.':'تم.');render()})}
+
 /* ---------- binding ---------- */
 function bind(){
  document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab!=='parent')parentOK=false;render();scrollTo(0,0)});
  document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const id=n.dataset.l;if(id){touchDay();openLesson(id)}else toast('«'+n.dataset.t+'» قيد الكتابة والمراجعة، ويصل قريباً.')});
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.getElementById('tr-'+b.dataset.go)?.scrollIntoView({behavior:'smooth'}));
+ document.querySelectorAll('[data-chal]').forEach(b=>b.onclick=()=>{tab='games';GSUB='chal';render();scrollTo(0,0)});
  document.querySelectorAll('[data-gotab]').forEach(b=>b.onclick=()=>{tab=b.dataset.gotab;render();scrollTo(0,0)});
  $('#bankf')?.addEventListener('submit',e=>{e.preventDefault();const bk=S.bank;
   if(!bk.target){const gl=$('#bg').value.trim(),t=+$('#bt').value;if(!gl||!(t>0)){toast('اكتب هدفك وثمنه.');return}bk.goal=gl;bk.target=Math.round(t)}
