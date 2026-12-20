@@ -37,7 +37,7 @@ button{cursor:pointer}
 .card{background:var(--card);border-radius:var(--r);padding:20px;border:1px solid var(--line);box-shadow:var(--sh)}
 .tile{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none}
 .tile svg{width:34px;height:34px}
-.c-money{--k:#1FAE93;--kd:#158a74;--kb:#E6FAF4}.c-think{--k:#F29A00;--kd:#c97f00;--kb:#FFF6D9}.c-safe{--k:#3B6FF0;--kd:#2a55c4;--kb:#E8F0FF}.c-story{--k:#F0518A;--kd:#c93a6e;--kb:#FFE8F0}.c-study{--k:#7C5CFF;--kd:#5f42d6;--kb:#F0EBFF}.c-chess{--k:#E0A100;--kd:#b38000;--kb:#FFF3D6}.c-home{--k:#FF7A45;--kd:#d95f2e;--kb:#FFF0E6}
+.c-money{--k:#1FAE93;--kd:#158a74;--kb:#E6FAF4}.c-think{--k:#F29A00;--kd:#c97f00;--kb:#FFF6D9}.c-safe{--k:#3B6FF0;--kd:#2a55c4;--kb:#E8F0FF}.c-story{--k:#F0518A;--kd:#c93a6e;--kb:#FFE8F0}.c-study{--k:#7C5CFF;--kd:#5f42d6;--kb:#F0EBFF}.c-health{--k:#E5484D;--kd:#bf3338;--kb:#FFECEC}.c-feel{--k:#0EA5C6;--kd:#0a82a0;--kb:#E3F7FC}.c-land{--k:#2E9E4F;--kd:#227a3c;--kb:#E7F7EC}.c-chess{--k:#E0A100;--kd:#b38000;--kb:#FFF3D6}.c-home{--k:#FF7A45;--kd:#d95f2e;--kb:#FFF0E6}
 .tile{background:var(--kb);color:var(--k)}
 .cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
 .cat{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font-weight:600;font-size:14px;color:var(--ink)}
@@ -191,6 +191,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600;min-height:44px;disp
 <script src="lessons-story.js"></script>
 <script src="lessons-study.js"></script>
 <script src="lessons-activities.js"></script>
+<script src="lessons-new.js"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -221,6 +222,9 @@ bulb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-4 12
 shield:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/></svg>',
 pig:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9.5c-.6-2.6-3.3-4.5-7-4.5-1 0-2 .2-2.8.5L7 4v3C5.6 8 4.7 9.4 4.5 11H3v4h2c.5 1 1.3 1.8 2.3 2.4V20h3v-1.6c.6.1 1.1.1 1.7.1s1.2 0 1.7-.1V20h3v-2.6c1.3-.8 2.3-2.1 2.6-3.4H21V9.5zM16 11a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>',
 clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+apple:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 7c-1-2.5-5-3-7 0-2 3-1 8 2 11.5 1.5 1.7 3 2 5 1 2 1 3.5.7 5-1 3-3.5 4-8.5 2-11.5-2-3-6-2.5-7 0z"/><path d="M12 7c0-2 1-4 3.5-4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+smile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2"/><path d="M9 9.5v.5M15 9.5v.5"/></svg>',
+tree:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-4 0-6.5 3-6.5 6.5 0 3.3 2.5 6 5.5 6.4V22h2v-7.1c3-.4 5.5-3.1 5.5-6.4C18.5 5 16 2 12 2z"/></svg>',
 heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>',
 };
 /* illustrated multi-color icons for tiles (viewBox 48) */
@@ -237,6 +241,9 @@ target:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#fff"/><ci
 star:`<svg viewBox="0 0 48 48"><path d="M24 4l6 12.5 13.5 1.8-9.8 9.4 2.4 13.5L24 34.8l-12.1 6.4 2.4-13.5L4.5 18.3 18 16.5z" fill="#FFC93C"/><path d="M24 4l6 12.5 13.5 1.8-9.8 9.4 2.4 13.5L24 34.8z" fill="#FFB000"/></svg>`,
 clock:`<svg viewBox="0 0 48 48"><circle cx="24" cy="26" r="18" fill="#FF8C5A"/><circle cx="24" cy="26" r="13.5" fill="#fff"/><path d="M24 17v9l6 4" stroke="#3B3B5C" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 10l6-4M39 10l-6-4" stroke="#FF6A3D" stroke-width="4" stroke-linecap="round"/></svg>`,
 lock:`<svg viewBox="0 0 48 48"><path d="M16 22v-6a8 8 0 0 1 16 0v6" stroke="#B9C3D1" stroke-width="5" fill="none"/><rect x="11" y="21" width="26" height="20" rx="6" fill="#D5DCE6"/><circle cx="24" cy="30" r="3" fill="#9AA6B8"/></svg>`,
+health:`<svg viewBox="0 0 48 48"><ellipse cx="24" cy="44" rx="13" ry="2.6" fill="#000" opacity=".08"/><path d="M24 14c-3-5-12-6-16 0-4 7-1 17 5 23 3 3.5 7 4.5 11 2.5 4 2 8 1 11-2.5 6-6 9-16 5-23-4-6-13-5-16 0z" fill="#FF5A5F"/><path d="M24 14c4-5.5 13-5 16 0 4 7 1 17-5 23-3 3.5-7 4.5-11 2.5z" fill="#E5484D"/><path d="M13 19c1.5-2.5 4-3.5 6-3.2" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".7"/><path d="M24 14c0-4 1.5-8 5-9.5" stroke="#7A4A1F" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M27 8c3-4 8-4 10-2-2 4-6 5-10 2z" fill="#3FBF5A"/></svg>`,
+feel:`<svg viewBox="0 0 48 48"><ellipse cx="24" cy="44" rx="14" ry="2.6" fill="#000" opacity=".08"/><circle cx="24" cy="23" r="19" fill="#FFD23F"/><path d="M24 4a19 19 0 0 1 0 38z" fill="#FFC21A"/><circle cx="17" cy="20" r="2.8" fill="#5A3A1A"/><circle cx="31" cy="20" r="2.8" fill="#5A3A1A"/><circle cx="12.5" cy="27" r="3.4" fill="#FF8FA3" opacity=".75"/><circle cx="35.5" cy="27" r="3.4" fill="#FF8FA3" opacity=".75"/><path d="M16 29c2.2 3.4 5 5 8 5s5.8-1.6 8-5" stroke="#5A3A1A" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`,
+land:`<svg viewBox="0 0 48 48"><ellipse cx="24" cy="44" rx="15" ry="2.6" fill="#000" opacity=".08"/><path d="M22 44c1-8 1.5-16 1-25h3c-.5 9 0 17 1 25z" fill="#9A6B3F"/><path d="M24.5 19c-4-7-12-9-19-6 5 0 10 2 14 7-6-2-11 0-14 4 5-2 10-1.5 15 0z" fill="#2FA84F"/><path d="M24.5 19c4-7 12-9 19-6-5 0-10 2-14 7 6-2 11 0 14 4-5-2-10-1.5-15 0z" fill="#43C463"/><path d="M24.5 19c-1-6 1-12 5-15-1.5 4-2 9-1 14zM24.5 19c0-6-2.5-11-7-13.5 2 3.5 3.5 8 3.5 13z" fill="#38B559"/><circle cx="22" cy="22" r="2.2" fill="#E9A23B"/><circle cx="26.5" cy="22.5" r="2.2" fill="#D98A1F"/><circle cx="24" cy="25" r="2.2" fill="#E9A23B"/><path d="M4 44c6-3 12-3 18 0" stroke="#4FB3FF" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`,
 check:`<svg viewBox="0 0 48 48"><path d="M12 25l8 8 16-17" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 IL.coin=IL.money;I.wstar='<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';IL.pig=IL.money;IL.bulb=IL.think;IL.shield=IL.safe;IL.heart=IL.story;IL.game=IL.chess;IL.book=IL.study;IL.home=IL.family;
@@ -251,13 +258,16 @@ ${mood==='happy'?'<path d="M66 102q14 16 28 0" fill="#10283D"/>':'<path d="M68 1
 </svg>`;
 
 /* ---------- content: from «منهج أجيال – النسخة الأولى» ---------- */
-const TR={money:{n:'المال',c:'c-money',ic:'pig'},think:{n:'التفكير',c:'c-think',ic:'bulb'},safe:{n:'السلامة والقانون',c:'c-safe',ic:'shield'},story:{n:'قصص الأخلاق',s:'القصص',c:'c-story',ic:'heart'},study:{n:'مهارات الدراسة',s:'الدراسة',c:'c-study',ic:'book'}};
+const TR={money:{n:'المال',c:'c-money',ic:'pig'},think:{n:'التفكير',c:'c-think',ic:'bulb'},safe:{n:'السلامة والقانون',c:'c-safe',ic:'shield'},story:{n:'قصص الأخلاق',s:'القصص',c:'c-story',ic:'heart'},study:{n:'مهارات الدراسة',s:'الدراسة',c:'c-study',ic:'book'},health:{n:'صحتي',c:'c-health',ic:'health',fi:'apple'},feel:{n:'مشاعري',c:'c-feel',ic:'feel',fi:'smile'},land:{n:'وطني وبيئتي',s:'وطني',c:'c-land',ic:'land',fi:'tree'}};
 const TITLES={
 money:{7:['ما هو المال؟','الحاجة والرغبة','حصّالتي الأولى','أين يذهب المصروف؟','الانتظار من أجل شيء أكبر','المشاركة والعطاء'],11:['الحاجة أم الرغبة؟','قاعدة الخطوات الثلاث','ميزانيتي الأسبوعية','مقارنة الأسعار','كيف أقرأ الإعلان؟','الاحتيال عبر الهاتف والألعاب','فكرة مشروع صغير'],14:['ميزانية شهرية حقيقية','البنك والحساب والبطاقة','الدفع الإلكتروني بأمان','الدَّين: متى يصبح خطراً؟','الادّخار لهدف كبير','أول عمل بدوام جزئي','من فكرة إلى مشروع']},
 think:{7:['ألغاز الأنماط','ماذا يحدث بعد ذلك؟','أبحث عن حل ثانٍ','أسأل «لماذا؟»','صح أم خطأ؟'],11:['الحقيقة والرأي','حل المشكلة في خمس خطوات','الإشاعة في مجموعة الصف','الصورة قد تخدع','اتخاذ قرار صعب'],14:['التحقق من الخبر قبل نشره','المصادر الموثوقة','المغالطات الشائعة في النقاش','متى أثق بإجابة الذكاء الاصطناعي؟','كيف أختار تخصصي؟']},
 safe:{7:['جسدي ملكي','الأسرار الآمنة وغير الآمنة','الكبار الذين أثق بهم','أنا بأمان على الإنترنت','متى أطلب الطوارئ؟'],11:['كلمة المرور وحماية حسابي','التنمّر: ماذا أفعل؟','الغرباء في الألعاب والدردشة','حقي في التعليم واللعب','الصورة التي لا تُحذف'],14:['الابتزاز الإلكتروني: كيف أطلب المساعدة','حقوقي وواجباتي كمواطن','العقد: قبل أن توقّع','الخصوصية والقانون','قيادة السيارة والقانون']},
 story:{7:['المحفظة الضائعة','النخلة والصبر','سارة تقول الحقيقة','جدّي ودفتر الذكريات','الطفل الذي لم يسخر','قطعة الخبز الأخيرة','الوعد','حديقة الحي','أخي الصغير','الاعتذار الشجاع'],11:['الورقة المسرّبة','صديق من مدينة أخرى','الفريق الخاسر','سرّ الدكان','مريم والمكتبة','الكلمة التي جرحت','الجار المريض','الصورة في المجموعة','لعبة بلا غش','أول مسؤولية'],14:['القرار في آخر دقيقة','صديق يطلب الغش','متطوع في الفيضان','الأول وزميله','بين الأصدقاء والأهل','وظيفة الصيف','رسالة لم تُرسل','المهندسة الصغيرة','الحقيقة المكلفة','قائد بلا منصب']},
-study:{7:['حقيبتي جاهزة','وقت الواجب ووقت اللعب','أقرأ السؤال مرتين','أطلب المساعدة بذكاء','مكاني للدراسة','أراجع قبل النوم'],11:['أقسّم الواجب الكبير','قاعدة 25 دقيقة','كيف أكتب ملخصاً','الحفظ بالفهم','جدول الأسبوع','الاستعداد للامتحان الشهري','عندما أعلق في مسألة'],14:['خطة مراجعة الامتحانات الوزارية','أسئلة السنوات السابقة','القلق قبل الامتحان','الملاحظات الذكية','النوم والتركيز','الدراسة مع مجموعة','التقديم للجامعة خطوة بخطوة']}
+study:{7:['حقيبتي جاهزة','وقت الواجب ووقت اللعب','أقرأ السؤال مرتين','أطلب المساعدة بذكاء','مكاني للدراسة','أراجع قبل النوم'],11:['أقسّم الواجب الكبير','قاعدة 25 دقيقة','كيف أكتب ملخصاً','الحفظ بالفهم','جدول الأسبوع','الاستعداد للامتحان الشهري','عندما أعلق في مسألة'],14:['خطة مراجعة الامتحانات الوزارية','أسئلة السنوات السابقة','القلق قبل الامتحان','الملاحظات الذكية','النوم والتركيز','الدراسة مع مجموعة','التقديم للجامعة خطوة بخطوة']},
+health:{7:["يداي نظيفتان", "طبقي الملوّن", "النوم يكبّرني"],11:["الشاشة وعيوني ونومي", "ماذا آكل في المدرسة؟", "جسمي يتحرك"],14:["السهر قبل الامتحان", "الفيب والسيجارة: القرار قراري", "صورة الجسم على السوشيال ميديا"]},
+feel:{7:["أسماء مشاعري", "حين أغضب", "حين أخاف"],11:["التنفس الهادئ", "الغيرة", "أقول «لا» بلطف"],14:["الحزن الذي لا يذهب", "حين أختلف مع أهلي", "المقارنة بالآخرين"]},
+land:{7:["الماء نعمة", "شارعي نظيف", "دجلة والفرات"],11:["النخلة العراقية", "الكهرباء: أوفّر ولا أهدر", "آثار بلادي"],14:["التصحّر والعواصف الترابية", "التطوّع في مجتمعي", "العراق للجميع"]}
 };
 const L={}; /* lessons live in lessons-*.js */
 for(const [t,l] of Object.entries(window.AJ_L||{}))if(!L[t])L[t]=l;
@@ -542,7 +552,7 @@ function greet(){const h=new Date().getHours();return h<12?'صباح الخير'
 /* ---------- path ---------- */
 function vPath(){
  const a=S.age;
- const order=a==='7'?['story','money','think','safe','study']:['money','think','safe','story','study'];
+ const order=a==='7'?['story','money','feel','health','think','safe','land','study']:['money','think','safe','feel','health','story','land','study'];
  const n=Object.keys(S.done).length;
  const head=a==='14'
  ?`<div class="hero"><div><p class="muted" style="margin:0">${greet()}، ${nick()}</p><h1>مسارك هذا الأسبوع</h1><p class="muted">دروس قصيرة، حالات واقعية، وقرارك أنت. ${n?`أنهيت ${n} من الدروس حتى الآن.`:'ابدأ بأي درس جاهز.'}</p></div></div>`
@@ -565,7 +575,7 @@ function vPath(){
   const t=TR[tk];
   return `<section class="track ${t.c}" id="tr-${tk}"><div class="trackhead"><span class="tile">${IL[t.ic]}</span><div><h3>${t.n}</h3><small>${titles.length} ${titles.length>10?'درساً':'دروس'} لعمر ${({7:'7–10',11:'11–13',14:'14–17'})[a]}</small></div></div>
   <div class="nodes">${titles.map((ti,i)=>{const l=L[ti];const d=l&&S.done[l.id];const cls=!l?'soon':d?'done':'';
-   return `<button class="node ${cls}" data-l="${l?l.id:''}" data-t="${esc(ti)}"><span class="c">${!l?I.lock:d?I.wstar:a==='14'?i+1:I[t.ic]}</span><span class="lbl">${esc(ti)}${!l?'<br><span class="tag">قريباً</span>':''}</span></button>`}).join('')}</div></section>`}).join('')
+   return `<button class="node ${cls}" data-l="${l?l.id:''}" data-t="${esc(ti)}"><span class="c">${!l?I.lock:d?I.wstar:a==='14'?i+1:I[t.fi||t.ic]}</span><span class="lbl">${esc(ti)}${!l?'<br><span class="tag">قريباً</span>':''}</span></button>`}).join('')}</div></section>`}).join('')
  +`<p class="small muted" style="text-align:center">الدروس المقفلة تُكتب الآن على قالب المنهج، ولا يُنشر أي درس قبل مراجعة المختصين.</p>`;
 }
 
