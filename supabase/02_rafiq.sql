@@ -33,6 +33,7 @@ create table if not exists public.rafiq_usage (
   primary key (child_id, day)
 );
 create index if not exists rafiq_usage_day_idx on public.rafiq_usage(day);
+create index if not exists rafiq_usage_parent_idx on public.rafiq_usage(parent_id);
 alter table public.rafiq_usage enable row level security;
 -- بلا سياسات: لا يُقرأ ولا يُكتب من المتصفح.
 
