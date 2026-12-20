@@ -26,6 +26,11 @@ create table if not exists public.children (
 );
 create index if not exists children_parent_idx on public.children(parent_id);
 
+-- صلاحيات المستخدمين المسجّلين فقط (المشاريع الجديدة في Supabase لا تعطيها تلقائياً)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.families to authenticated;
+grant select, insert, update, delete on public.children to authenticated;
+
 -- كل عائلة ترى بياناتها فقط
 alter table public.families enable row level security;
 alter table public.children enable row level security;
