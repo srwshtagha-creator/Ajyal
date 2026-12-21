@@ -129,12 +129,12 @@ Deno.serve(async (req) => {
     const since = new Date(Date.now() - 864e5).toISOString();
     const { count } = await admin.from("rafiq_messages").select("id", { count: "exact", head: true })
       .eq("child_id", childId).eq("role", "child").neq("flag", "none").gte("created_at", since);
-    if ((count ?? 0) < 50) { // سقف يمنع إغراق الجدول برسائل مفلترة
-      await admin.from("rafiq_messages").insert([
-        { child_id: childId, parent_id: parentId, role: "child", body: text, flag },
-        { child_id: childId, parent_id: parentId, role: "rafiq", body: reply },
-      ]);
-    }
+    // رسالة الطفل المقلقة تُحفظ دائماً (حتى يراها الأهل)؛ السقف (50 في اليوم) على صفوف ردود رفيق الثابتة فقط
+    const rows: { child_id: string; parent_id: string; role: string; body: string; flag?: string }[] = [
+      { child_id: childId, parent_id: parentId, role: "child", body: text, flag },
+    ];
+    if ((count ?? 0) < 50) rows.push({ child_id: childId, parent_id: parentId, role: "rafiq", body: reply });
+    await admin.from("rafiq_messages").insert(rows);
     return json({ reply, flag, left: null });
   }
 

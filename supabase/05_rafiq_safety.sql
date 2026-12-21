@@ -1,5 +1,5 @@
 -- أجيال: سلامة رفيق
--- يُنفَّذ بعد 02_rafiq.sql. آمن للتكرار. مستقل عن 04_parent_gate.sql.
+-- يُنفَّذ بعد 02_rafiq.sql و04_parent_gate.sql (يستعمل _require_unlock). آمن للتكرار.
 --   1) تنبيه الأهل: عمود seen_by_parent ودالتان لعدّ الرسائل المقلقة غير المقروءة وتعليمها مقروءة.
 --   2) حذف مجدول لمحادثات رفيق بعد 30 يوماً عبر pg_cron (إن كان متاحاً).
 
@@ -8,31 +8,34 @@ alter table public.rafiq_messages add column if not exists seen_by_parent boolea
 create index if not exists rafiq_messages_unseen_idx on public.rafiq_messages(parent_id)
   where role = 'child' and flag <> 'none' and not seen_by_parent;
 
--- عدد رسائل أطفال العائلة المصنّفة مقلقة (worry أو personal_info) ولم يطّلع عليها الأهل بعد
-create or replace function public.rafiq_unseen_count() returns int
-language plpgsql stable security definer set search_path = public as $$
+-- عدد الرسائل المقلقة غير المقروءة لكل طفل في العائلة. يتطلب رمز فتح لوحة الأهل (من 04_parent_gate.sql)
+-- حتى لا يقرأ الطفل ولا يخفي التنبيه.
+drop function if exists public.rafiq_unseen_count();
+drop function if exists public.rafiq_mark_seen(uuid);
+
+create or replace function public.rafiq_unseen_count(p_token text) returns table(child_id uuid, n int)
+language plpgsql security definer set search_path = public, extensions as $$
+declare me uuid := _require_unlock(p_token);
 begin
-  if auth.uid() is null then raise exception 'not signed in'; end if;
-  return (select count(*)::int from rafiq_messages
-          where parent_id = auth.uid() and role = 'child' and flag <> 'none' and not seen_by_parent);
+  return query
+    select m.child_id, count(*)::int from rafiq_messages m
+    where m.parent_id = me and m.role = 'child' and m.flag <> 'none' and not m.seen_by_parent
+    group by m.child_id;
 end $$;
 
 -- تعليم رسائل طفل معيّن مقروءة (عند فتح قسم رفيق في «للأهل»)
--- ملاحظة: الدالة لا تتحقق من رمز الأهل لأن بوابة الرمز في السيرفر تأتي في 04_parent_gate.sql. بعد دمجه
--- تُضاف الوسيط p_token وتُستدعى _require_unlock (انظر وصف الـ PR). إلى ذلك الحين يستطيع الطفل
--- من أدوات المتصفح إخفاء النقطة الحمراء، لكن الرسائل المقلقة تبقى ظاهرة للأهل داخل القسم.
-create or replace function public.rafiq_mark_seen(p_child uuid) returns void
-language plpgsql security definer set search_path = public as $$
+create or replace function public.rafiq_mark_seen(p_child uuid, p_token text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me uuid := _require_unlock(p_token);
 begin
-  if auth.uid() is null then raise exception 'not signed in'; end if;
   update rafiq_messages set seen_by_parent = true
-  where parent_id = auth.uid() and child_id = p_child and role = 'child' and flag <> 'none' and not seen_by_parent;
+  where parent_id = me and child_id = p_child and role = 'child' and flag <> 'none' and not seen_by_parent;
 end $$;
 
-revoke all on function public.rafiq_unseen_count() from public, anon;
-revoke all on function public.rafiq_mark_seen(uuid) from public, anon;
-grant execute on function public.rafiq_unseen_count() to authenticated;
-grant execute on function public.rafiq_mark_seen(uuid) to authenticated;
+revoke all on function public.rafiq_unseen_count(text) from public, anon;
+revoke all on function public.rafiq_mark_seen(uuid, text) from public, anon;
+grant execute on function public.rafiq_unseen_count(text) to authenticated;
+grant execute on function public.rafiq_mark_seen(uuid, text) to authenticated;
 
 -- حذف مجدول (كل ساعة). pg_cron يجب تفعيله أولاً: Supabase Dashboard → Database → Extensions → pg_cron → Enable.
 -- إن لم يكن متاحاً أو لا تملك الصلاحية يُكتفى بإشعار ولا يفشل الملف، ويبقى التنظيف داخل الدالة عند أول رسالة جديدة.

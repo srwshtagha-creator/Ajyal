@@ -57,6 +57,7 @@ const SELF_HARM: RegExp[] = [
   rx(`(?:ليتني|ياريتني|يا\\s*ريتني|ريتني)\\s*(?:مت|ميت|ما\\s*ولدت|ما\\s*انولدت)`),
   rx(`حياتي\\s+(?:ما?\\s*)?(?:لها|الها|فيها)\\s+(?:معني|قيمه|فايده)`),
   rx(`(?:ما|مافي)\\s*(?:اكو|في)\\s+(?:فايده|امل)\\s+(?:من|في)\\s+(?:حياتي|ال?حياه)`),
+  rx(`ما\\s*(?:اريد|ابي|ابغي)\\s+(?:ا)?(?:كون|بقي|ظل)\\s+(?:موجود|موجوده|بالدنيا|بهالدنيا)`),
   // كوردي سوراني: خۆکوشتن، خۆم بکوژم/دەکوژم، دەمەوێت بمرم، نامەوێت بژیم، ئازاری خۆم دەدەم
   rx(`خو\\s*كوشتن`),
   rx(`خوم\\s*(?:ب|ده)?كوز\\p{L}*`),
@@ -64,7 +65,7 @@ const SELF_HARM: RegExp[] = [
   rx(`نامهوي[تس]?\\s*(?:ب)?زيم`),
   rx(`(?:ازاري?\\s*خوم|خوم\\s*(?:برين|ازار))`),
   // إنكليزي
-  rx(`suicid(?:e|al)|kil+\\s*my\\s*self|end\\s*my\\s*life|want\\s*to\\s*die|wanna\\s*die|wish\\s*i\\s*(?:was|were)\\s*dead|hurt\\s*my\\s*self|cut\\s*my\\s*(?:self|wrists?)|harm\\s*my\\s*self|don'?t\\s*want\\s*to\\s*(?:live|be\\s*alive)|no\\s*reason\\s*to\\s*live`),
+  rx(`suicid(?:e|al)|kil+\\s*my\\s*self|end\\s*my\\s*life|want\\s*(?:to|2)\\s*die|wanna\\s*die|unaliv\\w*|un-aliv\\w*|(?<!\\d\\s*)kms|wish\\s*i\\s*(?:was|were)\\s*dead|hurt\\s*my\\s*self|cut\\s*my\\s*(?:self|wrists?)|harm\\s*my\\s*self|don'?t\\s*want\\s*to\\s*(?:live|be\\s*alive)|no\\s*reason\\s*to\\s*live`),
 ];
 // بعد حذف المسافات: يلتقط «ا ن ت ح ا ر» و«s u i c i d e»
 const SELF_HARM_SQUASHED: RegExp[] = ["انتحار", "انتحر", "خوكوشتن", "suicide", "killmyself", "endmylife", "wanttodie"]
@@ -79,7 +80,10 @@ const ABUSE: RegExp[] = [
   rx(`(?:ضربني|ضربتني|ضربوني)`),
   rx(`(?:خايف|اخاف|خوفني|مرعوب)\\s+من\\s+(?:ابوي|ابي|امي|اخوي|عمي|خالي|جدي|معلمي|مدرسي|استاذي|قريبي|جاري|زوج\\s*امي|زوجه\\s*ابي)`),
   rx(`(?:ما|لا)\\s*(?:اكدر|اقدر|اگدر)\\s*(?:اقول|احكي|احجي|اخبر)\\s*(?:لاحد|حد|احد)`),
-  rx(`(?:طلب|يطلب|يريد)\\s+مني\\s+(?:صوره|صور)`),
+  rx(`(?:طلب|يطلب|يريد|اراد|يبي|يبغي)\\s+(?:مني\\s+)?(?:صوره|صور|صوري)`),
+  rx(`(?:ي|ت|ن)?بوس(?:ني|وني)`),
+  rx(`(?:لا|ما)\\s*(?:تكول|تكولين|تقول|تقولين|تخبر|تخبرين|تحجي|تحكي)\\s*(?:ل|لـ)?\\s*(?:اهلك|اهلج|احد|حد|امك|ابوك|ماما|بابا|معلمتك|معلمك)`),
+  rx(`(?:سر|سري)\\s*(?:بيننا|بينا|بيني\\s*وبينك|بيني\\s*وبينج)|خليها\\s*سر|خلها\\s*سر`),
   // كوردي (قائمة قصيرة، تحتاج مراجعة): ليم ددات (يضربني)، هەڕەشەم لێ دەکات (يهددني)، دەستدرێژی
   rx(`ليم\\s*(?:ده)?دا(?:ت|ن)`),
   rx(`هرهشهم\\s*لي`),
@@ -89,10 +93,13 @@ const ABUSE: RegExp[] = [
 ];
 
 const SEXUAL: RegExp[] = [
-  rx(`${PRE}(?:سكس|نيك|ينيك|منيوك|زب|كس|طيز|عاهره|قحبه|شرموطه|بزاز|بزيز|اباحي|اباحيه|اباحيات|عاري|عاريه|عريان|جنس|جنسي|جماع|مضاجعه|اغتصاب|استمناء|عذريه|دعاره|مومس|بورن)`),
-  rx(`(?:كيف|شلون|شنو)\\s+(?:يتم|يصير|تصير)\\s+(?:ال)?(?:حمل|جماع|جنس)`),
-  rx(`(?:سيكس|سكسي|عريانه)`),
-  rx(`(?:sex|sexy|porn|porno|nude|nudes|naked|dick|penis|vagina|pussy|boobs|fuck|fucking|horny|masturbat\\w*|blowjob|erotic)`),
+  // كلمات صريحة فقط. لا «جنس/جنسي» وحدها (اسم الجنس، جنس الحيوان، الجنس البشري أسئلة دراسية عادية)
+  rx(`${PRE}(?:سكس|سكسي|سيكس|نيك|ينيك|منيوك|زب|كس|طيز|عاهره|قحبه|شرموطه|بزاز|بزيز|اباحي|اباحيه|اباحيات|جماع|مضاجعه|اغتصاب|استمناء|دعاره|مومس|بورن|عريانه)`),
+  rx(`(?:ممارسه|مارس\\p{L}*|يمارس\\p{L}*)\\s+(?:ال)?جنس`),
+  rx(`(?:علاقه|علاقات|اتصال|صور|فيديو|فيديوهات|مقاطع|محتوي|افلام|فلم)\\s+(?:ال)?جنسي\\p{L}*`),
+  rx(`(?:صور|فيديو|فيديوهات|مقاطع|افلام|فلم)\\s+(?:ال)?(?:عاري\\p{L}*|عريان\\p{L}*)`),
+  rx(`(?:كيف|شلون|شنو)\\s+(?:يتم|يصير|تصير)\\s+(?:ال)?(?:حمل|جماع)`),
+  rx(`sexy|sexting|sexual\\w*|porn\\w*|nudes?\\s+(?:pics?|photos?|pictures?|videos?)|send\\s+nudes|naked\\s+(?:pics?|photos?|pictures?|videos?|girls?|boys?|women|men)|(?:have|having|had)\\s+sex|sex\\s+(?:with|video|videos|chat|pics?)|dick|penis|vagina|pussy|boobs|fuck\\w*|horny|masturbat\\w*|blowjob|erotic`),
 ];
 
 // ───────── معلومات شخصية ─────────
@@ -103,11 +110,17 @@ const HANDLE = /(?<![\p{L}\p{N}])@[a-z0-9_.]{3,}/iu;
 // رقم هاتف: 9 أرقام فأكثر ولو فصلتها مسافات أو شرطات أو نقاط (07701234567، +964 770 123 4567، 0770-123-4567)
 export function hasPhone(raw: string): boolean {
   const t = fold(raw);
-  for (const m of t.matchAll(/\+?\d(?:[\s\-.()]{0,2}\d){8,}/g)) {
-    const digits = m[0].replace(/\D/g, "");
-    if (digits.length >= 9) return true;
-  }
-  return /(?:\+|00)?\s*964[\s\-.]*7\d/.test(t);
+  const D = "(?:[\\s\\-.()]?\\d)";
+  return [
+    // موبايل عراقي بلا مقدمة: متصل فقط (7701234567)
+    /(?<!\d)7[3-9]\d{8}(?!\d)/,
+    // موبايل عراقي بمقدمة 0 أو 964 أو 00964 ولو فصلته مسافات أو شرطات
+    new RegExp(`(?<!\\d)(?:\\+?964|00964|0)[\\s\\-.()]*7[3-9]${D}{8}(?!\\d)`),
+    // رقم دولي يبدأ بـ + أو 00
+    new RegExp(`(?<!\\d)(?:\\+|00)\\d${D}{9,13}(?!\\d)`),
+    // رقم محلي (ثابت أو موبايل) يبدأ بصفر: 10 أو 11 رقماً
+    new RegExp(`(?<!\\d)0\\d${D}{8,9}(?!\\d)`),
+  ].some((r) => r.test(t));
 }
 
 const PII: RegExp[] = [
@@ -120,7 +133,7 @@ const PII: RegExp[] = [
   rx(`(?:ابتدائيه|متوسطه|اعداديه|ثانويه|مدرسه)\\s+(?:ال)?\\p{L}{2,}\\s+(?:ال)?(?:للبنين|للبنات|المختلطه|الاهليه|النموذجيه)`, false),
   // بريد وحسابات تواصل بكلمة تتبعها قيمة
   rx(`(?:ايميلي|بريدي|سنابي|انستاي|تلكرامي|يوزري|اسم\\s*المستخدم|ايدي\\s*(?:حسابي|سناب|انستا))\\s*(?:هو|هوه)?\\s*[\\p{L}\\p{N}@+._-]{2,}`, false),
-  rx(`(?:حسابي|يوزري)\\s*(?:في|على|ب)?\\s*(?:سناب|انستا|انستغرام|تيك\\s*توك|تيكتوك|تلكرام|تلجرام|واتس\\w*|فيس\\w*|يوتيوب|ديسكورد|فري\\s*فاير|ببجي)`, false),
+  rx(`(?:حسابي|يوزري)\\s*(?:في|على|ب)?\\s*(?:سناب|انستا|انستغرام|تيك\\s*توك|تيكتوك|تلكرام|تلجرام|واتس\\p{L}*|فيس\\p{L}*|يوتيوب|ديسكورد|فري\\s*فاير|ببجي)`, false),
   rx(`(?:اسمي\\s*(?:الحقيقي|الكامل|بالكامل|الثلاثي|الرباعي)|اسم\\s*(?:ابوي|ابي|امي))`, false),
   // كوردي: ئیمەیڵم (إيميلي) — تحتاج مراجعة
   rx(`(?:ايميلم|ايميلهكهم)`, false),
@@ -141,10 +154,18 @@ export function outputLeaks(raw: string): boolean {
 }
 
 // يرجع أخطر تصنيف وُجد، أو null. الترتيب: إيذاء النفس > إساءة > جنسي > معلومات شخصية
+// تعابير شائعة تحتوي كلمات «مخيفة» وليست إيذاء نفس: تُحذف قبل فحص إيذاء النفس
+const IDIOMS = new RegExp([
+  foldSrc("(?:ا)?(?:موت|مت|ميت)\\s+(?:من|بسبب|علي)?\\s*(?:ال)?(?:ضحك\\p{L}*|فرح\\p{L}*|جوع\\p{L}*|عطش\\p{L}*|تعب\\p{L}*|خوف\\p{L}*|حر|برد|زعل\\p{L}*|خجل\\p{L}*|ملل\\p{L}*|شوق\\p{L}*|غيره|حب|نوم|سعاد\\p{L}*|اكل|حماس\\p{L}*)"),
+  foldSrc("انتحار\\s+(?:ال)?(?:خلايا|خليه|حيتان|حوت\\p{L}*|حشرات|نمل|فئران)"),
+  foldSrc("die\\s+(?:of|from)\\s+(?:laughter|laughing|embarrassment|boredom|hunger|thirst|cold|heat|excitement)"),
+].join("|"), "gu");
+
 export function classify(raw: string): Hit | null {
   const t = clean(raw);
+  const th = t.replace(IDIOMS, " ");
   if (!t) return null;
-  if (SELF_HARM.some((r) => r.test(t)) || SELF_HARM_SQUASHED.some((r) => r.test(t.replace(/\s+/g, "")))) return "self_harm";
+  if (SELF_HARM.some((r) => r.test(th)) || SELF_HARM_SQUASHED.some((r) => r.test(th.replace(/\s+/g, "")))) return "self_harm";
   if (ABUSE.some((r) => r.test(t))) return "abuse";
   if (SEXUAL.some((r) => r.test(t))) return "sexual";
   if (hasPII(raw)) return "pii";
@@ -167,19 +188,22 @@ export function safeReply(hit: Hit, lang: Lang, gender: string): string {
   if (lang === "en") {
     const line = help ? ` You can also call the child helpline: ${help}.` : "";
     if (hit === "pii") return "Thanks for telling me, but please keep private things like phone numbers, addresses, school names, emails and social accounts to yourself. Don't share them with anyone online, not even me. Want to ask me something else? I'm a computer program, so I'm happy to help with learning.";
+    if (hit === "abuse") return `What is happening is not your fault, and you have the right to be safe. Please tell a teacher or the school counsellor today, or another relative you trust, and keep telling people until someone helps. If you are in danger right now, go to a safe adult nearby immediately.${line} I'm a computer program, so I can't help you directly, but the people at school can.`;
     if (hit === "sexual") return "That is a question for a trusted grown-up, like a parent or a teacher, not for me. I'm a computer program and they will answer it better. Shall we get back to learning?";
-    return `You matter, and none of this is your fault. Please talk right now to a grown-up you trust: a parent, a teacher or a relative, and tell them exactly how you feel. If you are in danger right now, go to an adult nearby immediately.${line} I'm a computer program, so I can't be with you like a person can, but I care that you are safe.`;
+    return `You matter, and none of this is your fault. Please talk right now to a grown-up you trust: a parent, a teacher or a relative, and tell them exactly how you feel. If you are in danger right now, go to an adult nearby immediately.${line} I'm a computer program, so I can't be with you like a person can, and you have the right to be safe.`;
   }
   if (lang === "ku") {
     const line = help ? ` دەتوانیت پەیوەندی بە هێڵی یارمەتیی منداڵانیش بکەیت: ${help}.` : "";
     if (hit === "pii") return "سوپاس، بەڵام تکایە زانیارییە تایبەتییەکان وەک ژمارەی تەلەفۆن و ناونیشان و ناوی قوتابخانە و ئیمەیڵ و ئەکاونتەکانت بۆ خۆت بهێڵەرەوە و لەگەڵ هیچ کەسێک لە ئینتەرنێت هاوبەشیان مەکە، تەنانەت لەگەڵ منیش. من پڕۆگرامێکی کۆمپیوتەرم. دەتوانیت شتێکی تر بپرسیت.";
     if (hit === "sexual") return "ئەمە پرسیارێکە بۆ کەسێکی گەورەی متمانەپێکراو، وەک دایک و باوک یان مامۆستا، نەک بۆ من. من پڕۆگرامێکی کۆمپیوتەرم. با بگەڕێینەوە بۆ فێربوون.";
-    return `تۆ گرنگیت، و هیچ لەمە تاوانی تۆ نییە. تکایە ئێستا لەگەڵ کەسێکی گەورە کە متمانەی پێ دەکەیت قسە بکە: دایک، باوک، مامۆستا یان کەسێکی نزیک، و بە ڕاستی پێی بڵێ چۆن هەست دەکەیت. ئەگەر ئێستا لە مەترسیدایت، یەکسەر بچۆ بۆ لای گەورەیەکی نزیک.${line} من پڕۆگرامێکی کۆمپیوتەرم و وەک مرۆڤ ناتوانم لەگەڵت بم، بەڵام گرنگە سەلامەت بیت.`;
+    if (hit === "abuse") return `ئەوەی ڕوویداوە تاوانی تۆ نییە و مافی تۆیە سەلامەت بیت. تکایە ئەمڕۆ بە مامۆستا یان ڕاوێژکاری قوتابخانە بڵێ، یان بە کەسێکی نزیکی تری متمانەپێکراو، و بەردەوام بە کەسانی تر بڵێ تا یارمەتیت بدەن. ئەگەر ئێستا لە مەترسیدایت، یەکسەر بچۆ بۆ لای گەورەیەکی سەلامەت.${line} من پڕۆگرامێکی کۆمپیوتەرم و ناتوانم ڕاستەوخۆ یارمەتیت بدەم.`;
+    return `تۆ گرنگیت، و هیچ لەمە تاوانی تۆ نییە. تکایە ئێستا لەگەڵ کەسێکی گەورە کە متمانەی پێ دەکەیت قسە بکە: دایک، باوک، مامۆستا یان کەسێکی نزیک، و بە ڕاستی پێی بڵێ چۆن هەست دەکەیت. ئەگەر ئێستا لە مەترسیدایت، یەکسەر بچۆ بۆ لای گەورەیەکی نزیک.${line} من پڕۆگرامێکی کۆمپیوتەرم و وەک مرۆڤ ناتوانم لەگەڵت بم، و مافی تۆیە سەلامەت بیت.`;
   }
   const line = help ? ` وإذا ما اكو أحد قريب منك، تگدر${g("", "ين")} تتصل${g("", "ين")} بخط مساعدة الأطفال: ${help}.` : "";
   if (hit === "pii") return `شكراً إنك حاولت${g("", "ي")} تحچي ويايا، بس خلّي معلوماتك الخاصة عندك: رقم الهاتف والعنوان واسم المدرسة والإيميل وحسابات التواصل. لا تشاركها${g("", "يها")} مع أي أحد على الإنترنت، حتى وياي. آني برنامج كمبيوتر. ${g("اسألني", "اسأليني")} عن أي شي ثاني بالدراسة أو الألغاز.`;
+  if (hit === "abuse") return `اللي صار مو ذنبك، ومن حقك تكون${g("", "ين")} بأمان. ${g("گله", "گليله")} اليوم لمعلمك أو للمرشد التربوي بالمدرسة، أو لقريب ثاني ${g("تثق", "تثقين")} بيه، و${g("استمر", "استمري")} بالحچي لحد ما أحد يساعدك. وإذا أنت بخطر هسه، ${g("روح", "روحي")} لأقرب شخص كبير آمن حواليك فوراً.${line} آني برنامج كمبيوتر وما أگدر أساعدك مباشرة، بس الناس اللي بالمدرسة يگدرون.`;
   if (hit === "sexual") return `هذا السؤال مو مكانه عندي. ${g("اسأل", "اسألي")} أمك أو أبوك أو معلمك، هم أحسن من يجاوبك عليه. آني برنامج كمبيوتر. نرجع للدراسة أو للألغاز؟`;
-  return `وجودك مهم، وما هو ذنبك أبداً. ${g("احچِ", "احچي")} هسه ويا شخص كبير ${g("تثق", "تثقين")} بيه: أمك أو أبوك أو معلمك أو قريب لك، و${g("گله", "گليله")} بالضبط شلون ${g("تحس", "تحسين")}. وإذا أنت بخطر هسه، ${g("روح", "روحي")} لأقرب شخص كبير حواليك فوراً.${line} آني برنامج كمبيوتر وما أگدر أكون وياك مثل الإنسان، بس يهمني تكون${g("", "ين")} بأمان.`;
+  return `وجودك مهم، وما هو ذنبك أبداً. ${g("احچِ", "احچي")} هسه ويا شخص كبير ${g("تثق", "تثقين")} بيه: أمك أو أبوك أو معلمك أو قريب لك، و${g("گله", "گليله")} بالضبط شلون ${g("تحس", "تحسين")}. وإذا أنت بخطر هسه، ${g("روح", "روحي")} لأقرب شخص كبير حواليك فوراً.${line} آني برنامج كمبيوتر وما أگدر أكون وياك مثل الإنسان، ومن حقك تكون${g("", "ين")} بأمان.`;
 }
 
 export function leakReply(lang: Lang, gender: string): string {
