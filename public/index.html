@@ -137,6 +137,7 @@ body[data-age="5"] .node .lbl{font-size:20px}
 .tag{display:inline-block;font-size:14px;font-weight:700;padding:1px 10px;border-radius:999px;background:var(--p-100);color:var(--p-700)}
 /* ---------- lesson overlay ---------- */
 .ov{position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,var(--p-200) 0,var(--p-50) 260px,#fff 420px);display:flex;flex-direction:column;overflow:auto;scroll-padding-bottom:150px}
+.ov:focus{outline:none}
 .ov .bar{display:flex;align-items:center;gap:14px;padding:14px 20px 6px;max-width:760px;margin:0 auto;width:100%}
 .prog{position:relative;flex:1;height:16px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 2px var(--p-200)}
 .prog i{display:block;height:100%;background:var(--p-500);border-radius:99px;transition:width .3s}
@@ -781,6 +782,27 @@ function vTrack(tk){
  ${ts.map((ti,i)=>{const l=L[ti],dn=l&&S.done[l.id],cls=(!l?'soon':dn?'done':'')+(i===cur?' cur':'');
   return `<button class="node ${t.c} ${cls}" style="left:${xs[i]}%;top:${ys[i]/H*100}%" data-l="${l?l.id:''}" data-t="${esc(ti)}"><span class="c">${!l?I.lock:dn?I.wstar:I[t.fi||t.ic]}</span><span class="lbl">${esc(ti)}${!l?'<br><span class="tag">قريباً</span>':''}</span></button>`}).join('')}</div>`;
 }
+
+/* ---------- تركيز لوحة الدرس: أول زر عند الفتح، حبس Tab، Esc يغلق، وإعادة التركيز عند الإغلاق ---------- */
+{const ov=$('#ovl'),FOC='button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+ let opener=null,wasOpen=false,t0=0;
+ const sel=e=>!e||e===document.body?null:e.id?'#'+e.id:e.dataset&&e.dataset.l!==undefined?`[data-l="${CSS.escape(e.dataset.l)}"][data-t="${CSS.escape(e.dataset.t||'')}"]`:e.dataset&&e.dataset.tab?`[data-tab="${e.dataset.tab}"]`:null;
+ const app=$('#app');
+ new MutationObserver(()=>{
+  const open=ov.firstElementChild!==null;
+  if(open&&!wasOpen){opener=sel(document.activeElement);app.inert=true;t0=Date.now();const f=ov.querySelector(FOC);f?.focus({preventScroll:true})}
+  else if(open){const d=ov.firstElementChild;if(!ov.contains(document.activeElement)){if(Date.now()-t0<600)ov.querySelector(FOC)?.focus({preventScroll:true});else{d.setAttribute('tabindex','-1');d.focus({preventScroll:true})}}}
+  else if(!open&&wasOpen){app.inert=false;setTimeout(()=>{(opener&&document.querySelector(opener)||document.querySelector('main h1,main'))?.focus?.({preventScroll:true})},0)}
+  wasOpen=open}).observe(ov,{childList:true});
+ document.addEventListener('keydown',e=>{
+  if(!ov.firstElementChild)return;
+  if(e.key==='Escape'){e.preventDefault();(ov.querySelector('#lx,#cx,#ldone,#cback'))?.click();return}
+  if(e.key!=='Tab')return;
+  const f=[...ov.querySelectorAll(FOC)].filter(x=>x.offsetParent!==null);if(!f.length){e.preventDefault();return}
+  const first=f[0],last=f[f.length-1],cur=document.activeElement;
+  if(!ov.contains(cur)){e.preventDefault();first.focus();return}
+  if(e.shiftKey&&(cur===first||cur===ov.firstElementChild)){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&cur===last){e.preventDefault();first.focus()}})}
 
 /* ---------- lesson player ---------- */
 let LS=null;
