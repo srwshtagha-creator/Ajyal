@@ -156,6 +156,8 @@ body[data-age="5"] .node .lbl{font-size:20px}
 .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opt{text-align:center;min-height:64px;padding:14px 18px;border-radius:22px;border:2px solid var(--p-200);border-bottom-width:6px;background:#fff;font-weight:800;color:var(--ink);transition:transform .12s;display:flex;align-items:center;justify-content:center;gap:10px}
 body[data-age="5"] .opt{min-height:88px;font-size:1.1em}
+.opts .opt.pic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 8px}.opt .oe{font-size:2.4em;line-height:1}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .opt:active{transform:translateY(3px)}
 .opt.sel{border-color:var(--p-500);background:var(--p-50)}
 .opt.ok{background:var(--ok);border-color:var(--ok-line);color:var(--ok-ink)}
@@ -301,6 +303,13 @@ body[data-age="5"] .starters .chip{min-height:72px;text-align:start;font-size:1.
 <script src="lessons-activities.js"></script>
 <script src="lessons-new.js"></script>
 <script src="lessons-more.js"></script>
+<script src="lessons5-money.js"></script>
+<script src="lessons5-think.js"></script>
+<script src="lessons5-tech.js"></script>
+<script src="lessons5-safe.js"></script>
+<script src="lessons5-story.js"></script>
+<script src="lessons5-study.js"></script>
+<script src="lessons5-life.js"></script>
 <script src="i18n-ku.js"></script>
 <script src="i18n-en.js"></script>
 <script src="challenges.js"></script>
@@ -420,6 +429,9 @@ const trackTitles=(tk,b=S.age)=>b==='5'?(TITLES[tk]?.[7]||[]):[...(TITLES[tk]?.[
 const L={}; /* lessons live in lessons-*.js */
 for(const [t,l] of Object.entries(window.AJ_L||{}))if(!L[t])L[t]=l;
 const BYID={};for(const [t,l] of Object.entries(L)){l.title=t;BYID[l.id]=l}
+/* عمر 5–7: نسخة أبسط من الدرس بنفس العنوان ونفس id (lessons5-*.js). إذا ما موجودة يأخذ نسخة 7–10 */
+const L5={},BY5={};for(const [t,l] of Object.entries(window.AJ_L5||{})){if(!L[t]||L[t].id!==l.id)continue;l.title=t;L5[t]=l;BY5[l.id]=l}
+const LT=t=>(S.age==='5'&&L5[t])||L[t],LI=id=>(S.age==='5'&&BY5[id])||BYID[id];
 /* interactive activities (sort / order) go in before a lesson's first question */
 for(const [id,a] of Object.entries(window.AJ_ACT||{})){const l=BYID[id];if(!l||l.steps.some(s=>s.t===a.t))continue;
  const at=l.steps.findIndex(s=>s.t==='q');l.steps.splice(at<0?l.steps.length:at,0,Object.assign({k:'نشاط'},a))}
@@ -428,7 +440,7 @@ const REV_DAYS=[1,3,7,21];
 function recordRev(key,ok){const r=S.rev||(S.rev={});const c=r[key]||{n:0};
  const n=ok?c.n+1:0;if(n>REV_DAYS.length){delete r[key];return}
  r[key]={n,due:Date.now()+REV_DAYS[Math.max(0,n-1)]*864e5}}
-function dueRev(){const now=Date.now();return Object.entries(S.rev||{}).filter(([k,v])=>v.due<=now&&BYID[k.split(':')[0]]?.steps[+k.split(':')[1]]?.t==='q').sort((a,b)=>a[1].n-b[1].n||a[1].due-b[1].due).map(([k])=>k)}
+function dueRev(){const now=Date.now();return Object.entries(S.rev||{}).filter(([k,v])=>v.due<=now&&LI(k.split(':')[0])?.steps[+k.split(':')[1]]?.t==='q').sort((a,b)=>a[1].n-b[1].n||a[1].due-b[1].due).map(([k])=>k)}
 
 /* chess: mate in one, white to move */
 const CHESS=[
@@ -748,7 +760,7 @@ function greet(){const h=new Date().getHours();return h<12?'صباح الخير'
 /* ---------- path: home (tracks as pastel cards) → level screen (winding river) ---------- */
 let TRK=null,TRKGO=false;
 function vPath(){return TRK?vTrack(TRK):vHome()}
-function trackProg(tk){const av=trackTitles(tk).filter(t=>L[t]);return {n:av.length,d:av.filter(t=>S.done[L[t].id]).length}}
+function trackProg(tk){const av=trackTitles(tk).filter(t=>L[t]);return {n:av.length,d:av.filter(t=>S.done[LT(t).id]).length}}
 function vHome(){
  const a=S.age;
  const order=a==='5'?['story','money','feel','fam','health','think','safe','tech','land','cult','study']:['money','think','tech','safe','feel','fam','health','story','land','cult','study'];
@@ -782,10 +794,10 @@ function vTrack(tk){
  const t=TR[tk],ts=trackTitles(tk),SP=S.age==='5'?172:152,H=ts.length*SP+110,W=420;
  const xs=ts.map((_,i)=>50+27*Math.sin(i*1.15+.4)),ys=ts.map((_,i)=>H-90-i*SP);
  const P=[[W/2,H],...ts.map((_,i)=>[xs[i]*W/100,ys[i]]),[W/2,0]],d=riverPath(P);
- const cur=ts.findIndex(ti=>L[ti]&&!S.done[L[ti].id]);
+ const cur=ts.findIndex(ti=>L[ti]&&!S.done[LT(ti).id]);
  return `<div class="lvlhd ${t.c}"><button class="btn sqb" id="tback" aria-label="رجوع">${I.back}</button><h1>${t.n}</h1></div>
  <div class="river" style="aspect-ratio:${W}/${H}"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--p-200)" stroke-width="74" stroke-linecap="round"/><path d="${d}" fill="none" stroke="var(--p-100)" stroke-width="54" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/></svg>
- ${ts.map((ti,i)=>{const l=L[ti],dn=l&&S.done[l.id],cls=(!l?'soon':dn?'done':'')+(i===cur?' cur':'');
+ ${ts.map((ti,i)=>{const l=LT(ti),dn=l&&S.done[l.id],cls=(!l?'soon':dn?'done':'')+(i===cur?' cur':'');
   return `<button class="node ${t.c} ${cls}" style="left:${xs[i]}%;top:${ys[i]/H*100}%" data-l="${l?l.id:''}" data-t="${esc(ti)}"><span class="c">${!l?I.lock:dn?I.wstar:I[t.fi||t.ic]}</span><span class="lbl">${esc(ti)}${!l?'<br><span class="tag">قريباً</span>':''}</span></button>`}).join('')}</div>`;
 }
 
@@ -813,13 +825,13 @@ function vTrack(tk){
 /* ---------- lesson player ---------- */
 let LS=null;
 function openLesson(id){
- const l=BYID[id];if(!l)return;
+ const l=LI(id);if(!l)return;
  LS={l,i:0,t0:Date.now(),wrong:0,qs:0,firstOk:0,tried:false,order:null};
  drawLesson();
 }
 function openReview(){
  const keys=dueRev().slice(0,5);if(!keys.length)return;
- const steps=keys.map(k=>{const [id,si]=k.split(':');const l=BYID[id];return Object.assign({},l.steps[+si],{k:'مراجعة · '+l.title})});
+ const steps=keys.map(k=>{const [id,si]=k.split(':');const l=LI(id);return Object.assign({},l.steps[+si],{k:'مراجعة · '+l.title})});
  LS={l:{title:'مراجعة سريعة',tr:'think',age:'',steps,review:true,keys},i:0,t0:Date.now(),wrong:0,qs:0,firstOk:0,tried:false,order:null};
  touchDay();drawLesson();
 }
@@ -846,8 +858,8 @@ function drawLesson(){
  else if(s.t==='q'){
   /* عمر 5–7: ثلاثة خيارات كحد أقصى (الصحيح واثنان غيره) */
   let idx=s.o.map((_,k)=>k);if(kid5&&idx.length>3)idx=[s.a,...shuffle(idx.filter(k=>k!==s.a)).slice(0,2)];
-  LS.order=shuffle(idx);two=LS.order.length%2===0&&LS.order.every(k=>String(s.o[k]).length<=16);
-  b=`<h2>${esc(s.q)}</h2><div class="opts ${two?'two':''}" role="group">${LS.order.map(k=>`<button class="opt" data-k="${k}">${esc(s.o[k])}</button>`).join('')}</div><div id="fb" aria-live="polite"></div>`}
+  LS.order=shuffle(idx);two=(s.e&&LS.order.length===2)||LS.order.length%2===0&&LS.order.every(k=>String(s.o[k]).length<=16);
+  b=`<h2>${esc(s.q)}</h2><div class="opts ${two?'two':s.e&&LS.order.length===3?'three':''}" role="group">${LS.order.map(k=>`<button class="opt${s.e?' pic':''}" data-k="${k}">${s.e?.[k]?`<span class="oe" aria-hidden="true">${esc(s.e[k])}</span>`:''}<span>${esc(s.o[k])}</span></button>`).join('')}</div><div id="fb" aria-live="polite"></div>`}
  else if(s.t==='sort'){pic=false;LS.pick={};LS.order=shuffle(s.items.map((_,k)=>k));b=`<h2>${esc(s.q)}</h2><div class="sortl">${LS.order.map(k=>`<div class="srow" data-k="${k}"><span class="sx">${esc(s.items[k][0])}</span><span class="sb">${s.bins.map((n,j)=>`<button type="button" class="chip" data-b="${j}" aria-pressed="false">${esc(n)}</button>`).join('')}</span></div>`).join('')}</div><div id="fb" aria-live="polite"></div>`}
  else if(s.t==='order'){pic=false;LS.seq=[];LS.order=shuffle(s.items.map((_,k)=>k));if(LS.order.every((k,j)=>k===j))LS.order.reverse();b=`<h2>${esc(s.q)}</h2><p class="small muted" style="margin-top:-6px">${g('اضغط','اضغطي')} على الخطوات بالترتيب. ${g('اضغط','اضغطي')} على خطوة مختارة لإرجاعها.</p><ol class="seq" id="seq"></ol><div class="pool" id="pool"></div><div id="fb" aria-live="polite"></div>`}
  else if(s.t==='m')b=`<div class="card pc c-think"><h2>مهمة صغيرة في الحياة الحقيقية</h2><p class="scene" style="margin:0">${esc(s.x)}</p></div><p class="muted" style="margin-top:14px">لا أحد يراقب المهمة. ${g('هي لك أنت.','هي لكِ أنتِ.')}</p>`;
