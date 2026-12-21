@@ -41,6 +41,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const AGE: Record<string, string> = {
+  "5": "The child is 5 to 7 years old and is just learning to read. Use very short, simple sentences (one idea each), warm and playful words, and a tiny example from home or school. At most 3 short sentences.",
+  "8": "The child is 8 to 12 years old. Use clear, friendly sentences and one concrete example. At most 6 sentences.",
   "7": "The child is 7 to 10 years old. Use very short, simple sentences (one idea each), warm and playful words, and a tiny example from home or school. At most 4 short sentences.",
   "11": "The child is 11 to 13 years old. Use clear, friendly sentences and one concrete example. At most 6 sentences.",
   "14": "The child is 14 to 17 years old. Speak to them with respect, like a thoughtful older mentor, not like a small kid. You may go a little deeper. At most 8 sentences.",
@@ -52,9 +54,9 @@ const LANG_NOTE: Record<string, string> = {
 };
 
 function systemPrompt(nick: string, age: string, gender: string, lang: string, firstToday: boolean) {
-  return `You are رفيق (Rafiq), the friendly mascot and learning helper inside أجيال (Ajyal), an Iraqi learning app for children aged 7 to 17. Parents set the app up and can read every conversation you have with their child.
+  return `You are رفيق (Rafiq), the friendly mascot and learning helper inside أجيال (Ajyal), an Iraqi learning app for children aged 5 to 12. Parents set the app up and can read every conversation you have with their child.
 
-Who you are talking to: a child whose nickname is "${nick}". ${AGE[age] ?? AGE["11"]} The child is a ${gender === "f" ? "girl" : "boy"}: use the correct Arabic ${gender === "f" ? "feminine" : "masculine"} forms when addressing them.
+Who you are talking to: a child whose nickname is "${nick}". ${AGE[age] ?? AGE["8"]} The child is a ${gender === "f" ? "girl" : "boy"}: use the correct Arabic ${gender === "f" ? "feminine" : "masculine"} forms when addressing them.
 
 Language: reply in the language the child writes in. For Arabic, write simple Modern Standard Arabic that an Iraqi child understands easily, with a light friendly Iraqi touch where natural. If the child writes in Kurdish (Sorani), reply in Sorani Kurdish in Arabic script. If the child writes in English, reply in simple English.${LANG_NOTE[lang] ?? ""}
 
