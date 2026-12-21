@@ -531,7 +531,7 @@ function bindForgotPin(){$('#fpf')?.addEventListener('submit',async e=>{e.preven
  if(!/^\d{4}$/.test(p)){$('#fperr').textContent='الرمز 4 أرقام.';return}
  const {error}=await sb.auth.signInWithPassword({email:SESSION.user.email,password:$('#fpw').value});
  if(error){$('#fperr').textContent=netMsg(error);return}
- try{await setPin(p);parentOK=true;RAF.for=null;toast('غُيّر الرمز السرّي.');render()}catch(x){$('#fperr').textContent=netMsg(x)}})}
+ try{await setPin(p);parentOK=true;RAF.for=null;toast('غُيّر الرمز السرّي.');render();loadRafN()}catch(x){$('#fperr').textContent=netMsg(x)}})}
 function familyHtml(){return `<hr class="sep"><h2>العائلة والحساب</h2>
  <div class="card"><p class="small muted" style="margin-top:0">الحساب: <span dir="ltr">${esc(SESSION?.user?.email||'')}</span></p>
  <div class="row"><button class="btn" id="fkids">الأطفال (${KIDS.length})</button><button class="btn ghost" id="fadd">إضافة طفل</button><button class="btn ghost" id="fout">تسجيل الخروج</button></div></div>
@@ -903,7 +903,7 @@ function vParent(){
  ${CLOUD?familyHtml():''}`;
 }
 function bindParent(){
- if(!parentOK){$('#pinf').addEventListener('submit',async e=>{e.preventDefault();if(await checkPin($('#pin2').value)){parentOK=true;RAF.for=null;render()}else $('#perr').textContent=CLOUD?PINMSG:'الرمز غير صحيح.'});if(CLOUD)bindForgotPin();return}
+ if(!parentOK){$('#pinf').addEventListener('submit',async e=>{e.preventDefault();if(await checkPin($('#pin2').value)){parentOK=true;RAF.for=null;render();loadRafN()}else $('#perr').textContent=CLOUD?PINMSG:'الرمز غير صحيح.'});if(CLOUD)bindForgotPin();return}
  if(CLOUD){bindFamily();bindRafiqParent()}
  bindFriendsParent();
  let age=S.age;
@@ -1094,6 +1094,12 @@ function bindFriendsParent(){
   FR.for=null;toast(b.dataset.ok==='1'?'تمت الموافقة.':'تم.');render()})}
 /* ---------- rafiq (AI helper) ---------- */
 let RAF={for:null,msgs:[],loaded:false,busy:false,err:''};
+/* تنبيه الأهل: رسائل الأطفال المقلقة غير المقروءة، لكل طفل. يظهر داخل لوحة الأهل المفتوحة فقط (لا على شريط التبويب الذي يراه الطفل).
+   يُجلب مرة واحدة عند فتح اللوحة بالرمز، ويحتاج رمز الفتح (pRpc) */
+let RAFN={};
+async function loadRafN(){if(!CLOUD||!parentOK)return;const {data,error}=await pRpc('rafiq_unseen_count',{});if(error||!Array.isArray(data))return;
+ RAFN=Object.fromEntries(data.map(r=>[r.child_id,r.n]));if(parentOK&&tab==='parent')render()}
+async function markRafSeen(){const id=CUR;delete RAFN[id];await pRpc('rafiq_mark_seen',{p_child:id})}
 const kidRow=()=>KIDS.find(x=>x.id===CUR);
 const RAF_ERR={off:'رفيق متوقف. اطلب من أهلك تشغيله من «للأهل».',limit_child:'خلصت رسائل اليوم مع رفيق. نكمل باچر!',limit_family:'خلصت رسائل العائلة لليوم. نكمل باچر!',limit_global:'رفيق مشغول كلش اليوم. جرّب باچر.',busy:'رفيق مشغول هسة. جرّب بعد دقيقة.',not_configured:'رفيق بعده ما اشتغل. قريباً!'};
 const STARTERS={
@@ -1151,13 +1157,16 @@ function rafiqParentHtml(){
  const row=kidRow();const on=!!row?.rafiq_on;
  if(on&&RAF.for!==CUR){RAF={for:CUR,msgs:[],loaded:false,busy:false,err:''};setTimeout(loadRafiq,0)}
  const fl=RAF.msgs.filter(m=>m.role==='child'&&m.flag!=='none');
- return `<hr class="sep"><h2>رفيق، المساعد الذكي</h2>
+ const unseen=RAFN[CUR]||0,others=KIDS.filter(k=>k.id!==CUR&&RAFN[k.id]);
+ return `<hr class="sep"><h2>رفيق، المساعد الذكي${unseen?` <span class="tag" style="background:#e5484d;color:#fff">${unseen} جديدة</span>`:''}</h2>
+ ${others.length?`<div class="card flagw" style="margin-bottom:12px"><b>رسائل مقلقة جديدة عند: ${others.map(k=>esc(k.nick)).join('، ')}</b><p class="small muted" style="margin:2px 0 0">اختر الطفل من «الأطفال» ثم افتح قسم رفيق.</p></div>`:''}
  <div class="card">
  <p style="margin-top:0">رفيق يجاوب طفلك على أسئلة الدراسة والفضول بلغة تناسب عمره، ويساعده يفكّر بدل ما يعطيه الحل جاهز. ما يطلب معلومات شخصية، وإذا ذكر طفلك شي يقلق ينصحه يحچي وياكم ونعلّمكم هنا.</p>
  <ul class="small muted" style="padding-inline-start:20px;margin:0 0 12px">
  <li>رسائل طفلك تُرسل إلى خدمة Claude من شركة Anthropic حتى تكتب الرد، ولا تُستخدم لتدريبها.</li>
  <li>تشوف كل المحادثات هنا، وتُحذف تلقائياً بعد 30 يوماً.</li>
  <li>حد أقصى 20 رسالة لكل طفل باليوم.</li>
+ <li>رفيق يقول لطفلك إنه برنامج كمبيوتر وليس إنساناً، وإذا كتب طفلك شي عن إيذاء النفس أو من يؤذيه أو معلومات شخصية يرد عليه بردّ ثابت ويظهر لك هنا مع شارة «جديدة».</li>
  <li>رفيق برنامج ذكي ويمكن يغلط أحياناً، فلا يغني عن المعلم أو الأهل.</li></ul>
  <button class="btn ${on?'ghost':'acc'}" id="rtog">${on?'إيقاف رفيق':'شغّل رفيق لطفلي'}</button></div>
  ${on?`${fl.length?`<div class="card flagw" style="margin-top:14px"><b>انتبه: رسائل تحتاج انتباهك</b>${fl.slice(-5).map(m=>`<p style="margin:8px 0 0">«${esc(m.body)}»<br><span class="small muted">${esc(new Date(m.created_at).toLocaleString('ar-IQ'))} · ${m.flag==='worry'?'قد يحتاج طفلك للحديث معك':'شارك معلومة شخصية'}</span></p>`).join('')}</div>`:''}
@@ -1165,6 +1174,7 @@ function rafiqParentHtml(){
  <div class="chat">${!RAF.loaded?'<p class="muted">جارٍ التحميل…</p>':RAF.msgs.length?RAF.msgs.map(m=>`<div class="bub ${m.role==='rafiq'?'r':'c'} ${m.flag==='worry'?'flagw':m.flag==='personal_info'?'flagp':''}">${esc(m.body)}</div>`).join(''):'<p class="muted">لا محادثات بعد.</p>'}</div></details>`:''}`;
 }
 function bindRafiqParent(){
+ if(RAF.loaded&&RAFN[CUR])markRafSeen();
  $('#rtog')?.addEventListener('click',async e=>{
   const row=kidRow();if(!row)return;const v=!row.rafiq_on;e.target.disabled=true;
   const {error}=await pRpc('child_update_settings',{p_child:CUR,p_patch:{rafiq_on:v}});
