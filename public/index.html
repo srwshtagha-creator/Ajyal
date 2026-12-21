@@ -945,7 +945,7 @@ function vChess(){
  <div class="row c-think" style="margin-bottom:12px"><span class="tile">${IL.bulb}</span><h2 style="margin:0">لغز التفكير</h2></div>
  <div class="card"><h3>${esc(pz.q)}</h3><div class="opts ${pz.o.length%2===0&&pz.o.every(x=>x.length<=16)?'two':''}" id="pzo">${shuffle(pz.o.map((_,k)=>k)).map(k=>`<button class="opt" data-k="${k}">${esc(pz.o[k])}</button>`).join('')}</div><div id="pzfb" aria-live="polite"></div>
  <div class="row" style="margin-top:14px"><button class="btn ghost" id="pznext">لغز آخر</button></div></div>
- <p class="small muted" style="margin-top:16px">تحدّي الأصدقاء يأتي في التحديث الثاني، بالكود فقط وبموافقة الأهل.</p>`;
+ <p class="small muted" style="margin-top:16px">الأصدقاء يُضافون بالرمز فقط وبموافقة الأهل.</p>`;
 }
 function bindChess(){
  const p=CHESS[CH.i];
