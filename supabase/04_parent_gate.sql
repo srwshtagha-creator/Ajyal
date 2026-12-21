@@ -25,6 +25,9 @@ create table if not exists public.parent_pins (
   locked_until timestamptz,
   updated_at   timestamptz not null default now()
 );
+-- تصعيد القفل: total_fails لا يُصفَّر إلا بنجاح أو بإعادة تعيين بكلمة السر، وlock_level يضاعف مدة القفل
+alter table public.parent_pins add column if not exists total_fails int not null default 0;
+alter table public.parent_pins add column if not exists lock_level int not null default 0;
 
 create table if not exists public.parent_unlocks (
   token_hash text primary key,                     -- SHA-256 للرمز؛ الرمز نفسه لا يُخزَّن
@@ -141,7 +144,7 @@ $$;
 -- يفحص الرمز مع العدّ والقفل. لا يرمي خطأ بعد تحديث العدّاد حتى لا يُلغى التحديث.
 create or replace function public._pin_try(p_uid uuid, p_pin text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
-declare r public.parent_pins%rowtype; legacy boolean; ok boolean; n int; pin text := coalesce(p_pin, '');
+declare r public.parent_pins%rowtype; legacy boolean; ok boolean; n int; pin text := coalesce(p_pin, ''); lock_for interval;
 begin
   select * into r from parent_pins where parent_id = p_uid for update;
   if not found then return jsonb_build_object('ok', false, 'reason', 'no_pin'); end if;
@@ -149,22 +152,29 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'locked', 'locked_until', r.locked_until);
   end if;
   if pin !~ '^[0-9]{4}$' then return jsonb_build_object('ok', false, 'reason', 'format'); end if;
+  -- بعد 20 محاولة خاطئة متراكمة لا يُسمح بالتخمين إلا بعد تسجيل دخول جديد بكلمة السر
+  if r.total_fails >= 20 and p_uid = auth.uid() and not _fresh_password_auth() then
+    return jsonb_build_object('ok', false, 'reason', 'reauth_required');
+  end if;
   legacy := r.pin_hash ~ '^[0-9a-f]{64}$';
   ok := case when legacy then r.pin_hash = _pin_legacy_hash(p_uid, pin)
              else r.pin_hash = crypt(pin, r.pin_hash) end;
   if ok then
-    update parent_pins set fail_count = 0, locked_until = null, updated_at = now(),
+    update parent_pins set fail_count = 0, total_fails = 0, lock_level = 0, locked_until = null, updated_at = now(),
       pin_hash = case when legacy then crypt(pin, gen_salt('bf', 10)) else pin_hash end   -- ترقية هاش قديم
     where parent_id = p_uid;
     return jsonb_build_object('ok', true);
   end if;
   n := r.fail_count + 1;
   if n >= 5 then
-    update parent_pins set fail_count = 0, locked_until = now() + interval '15 minutes', updated_at = now()
+    -- 15 دقيقة، ثم 30، 60، 120... حتى 24 ساعة
+    lock_for := least(interval '15 minutes' * power(2, r.lock_level), interval '24 hours');
+    update parent_pins set fail_count = 0, total_fails = r.total_fails + 1, lock_level = r.lock_level + 1,
+      locked_until = now() + lock_for, updated_at = now()
     where parent_id = p_uid;
-    return jsonb_build_object('ok', false, 'reason', 'locked', 'locked_until', now() + interval '15 minutes');
+    return jsonb_build_object('ok', false, 'reason', 'locked', 'locked_until', now() + lock_for);
   end if;
-  update parent_pins set fail_count = n, updated_at = now() where parent_id = p_uid;
+  update parent_pins set fail_count = n, total_fails = r.total_fails + 1, updated_at = now() where parent_id = p_uid;
   return jsonb_build_object('ok', false, 'reason', 'wrong', 'left', 5 - n);
 end $$;
 
@@ -189,7 +199,8 @@ begin
   if me is null then raise exception 'not signed in'; end if;
   update parent_unlocks set expires_at = now() + interval '30 minutes'
   where token_hash = encode(digest(convert_to(coalesce(p_token, ''), 'UTF8'), 'sha256'), 'hex')
-    and parent_id = me and expires_at > now();
+    and parent_id = me and expires_at > now()
+    and created_at > now() - interval '2 hours';     -- سقف مطلق للرمز مهما تجدد
   if not found then raise exception 'unlock_expired'; end if;
   return me;
 end $$;
@@ -198,7 +209,7 @@ create or replace function public._new_unlock(p_uid uuid) returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare tok text := encode(gen_random_bytes(24), 'hex');
 begin
-  delete from parent_unlocks where expires_at < now();
+  delete from parent_unlocks where expires_at < now() or created_at < now() - interval '2 hours';
   insert into parent_unlocks(token_hash, parent_id, expires_at)
   values (encode(digest(convert_to(tok, 'UTF8'), 'sha256'), 'hex'), p_uid, now() + interval '30 minutes');
   return tok;
@@ -241,7 +252,7 @@ begin
   end if;
   insert into parent_pins(parent_id, pin_hash) values (me, crypt(p_new_pin, gen_salt('bf', 10)))
   on conflict (parent_id) do update
-    set pin_hash = excluded.pin_hash, fail_count = 0, locked_until = null, updated_at = now();
+    set pin_hash = excluded.pin_hash, fail_count = 0, total_fails = 0, lock_level = 0, locked_until = null, updated_at = now();
   insert into families(parent_id, has_pin) values (me, true)
   on conflict (parent_id) do update set has_pin = true;
   delete from parent_unlocks where parent_id = me;   -- كل الجلسات المفتوحة تُغلق

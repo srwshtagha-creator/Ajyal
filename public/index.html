@@ -409,7 +409,7 @@ async function checkPin(p){
  const {data,error}=await sb.rpc('parent_pin_check',{p_pin:p});
  if(error){PINMSG=netMsg(error);return false}
  if(data?.ok){PTOK=data.token;return true}
- PINMSG=data?.reason==='locked'?'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى، أو غيّر الرمز بكلمة سر حسابك.':data?.reason==='wrong'?`الرمز غير صحيح. بقي ${data.left} من المحاولات.`:'الرمز غير صحيح.';
+ PINMSG=data?.reason==='locked'?'محاولات كثيرة. اللوحة مقفلة مؤقتاً، حاول لاحقاً أو غيّر الرمز بكلمة سر حسابك («نسيت الرمز»).':data?.reason==='reauth_required'?'محاولات خاطئة كثيرة. استخدم «نسيت الرمز» بكلمة سر حسابك.':data?.reason==='wrong'?`الرمز غير صحيح. بقي ${data.left} من المحاولات.`:'الرمز غير صحيح.';
  return false}
 /* old=null عند أول رمز أو «نسيت الرمز» (بعد signInWithPassword مباشرة) */
 async function setPin(p,old=null){
@@ -1011,9 +1011,10 @@ async function loadFriends(){
  if(CUR!==id)return;
  FR={for:id,list:error?[]:data||[],busy:false,err:error?netMsg(error):''};
  if(tab==='games'||tab==='parent')render()}
-async function syncScore(k,n,ok){
+async function syncScore(k,n,ok,again){
  if(!CLOUD||!CUR)return;
- await sb.rpc('submit_stage_score',{p_child:CUR,p_season:curSeason().id,p_subject:k,p_stage:n,p_score:ok})}
+ const id=CUR,{data}=await sb.rpc('submit_stage_score',{p_child:id,p_season:curSeason().id,p_subject:k,p_stage:n,p_score:ok});
+ if(data==='limit'&&!again)setTimeout(()=>{if(CUR===id)syncScore(k,n,ok,true)},9000)}
 
 function openStage(k,n){
  const qs=stageQs(k,n);if(qs.length<5){toast('هذه المرحلة قيد الكتابة.');return}
