@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="أجيال: تعلّم المال والتفكير والسلامة للأطفال من 7 إلى 17 سنة، بإشراف الأهل.">
+<meta name="description" content="أجيال: تعلّم المال والتفكير والسلامة للأطفال من 5 إلى 12 سنة، بإشراف الأهل.">
 <meta name="theme-color" content="#5BD2B4">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>أجيال</title>
@@ -19,8 +19,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 /* age themes */
-body[data-age="7"]{--acc:#E9B95C;--acc-ink:#3d2a05;--fs:19px;--r:28px}
-body[data-age="14"]{--hf:'IBM Plex Sans Arabic',sans-serif;--r:16px}
+body[data-age="5"]{--acc:#E9B95C;--acc-ink:#3d2a05;--fs:22px;--r:28px}
 h1,h2,h3{font-family:var(--hf);line-height:1.15;margin:0 0 .4em}
 h1{font-size:clamp(30px,6vw,44px)}h2{font-size:clamp(22px,4.5vw,30px)}h3{font-size:20px}
 p{margin:0 0 .8em}
@@ -342,6 +341,8 @@ tech:{7:["الحاسوب يتبع الخطوات", "ما هو الروبوت؟",
 cult:{7:["من هنا بدأت الكتابة", "أعيادنا الحلوة", "حكايات جدّتي"],11:["أمثالنا الشعبية", "بيت الحكمة في بغداد", "شارع المتنبي"],14:["شريعة حمورابي", "ملحمة گلگامش", "تراثنا في خطر"]},
 fam:{7:["أساعد في البيت", "الكلمات السحرية", "حين نتشاجر أنا وإخوتي"],11:["الصديق الحقيقي", "حين يتشاجر أصدقائي", "أنا والجيران"],14:["ضغط الأصدقاء", "الاحترام بين الولد والبنت", "أجدادي وأنا"]}
 };
+/* الدروس القديمة مفتاحها العمر 7 أو 11 أو 14. عمر 5–7 يأخذ دروس 7، وعمر 8–12 يأخذ 7 و11. دروس 14 تبقى في الملفات ولا تظهر */
+const trackTitles=(tk,b=S.age)=>b==='5'?(TITLES[tk]?.[7]||[]):[...(TITLES[tk]?.[7]||[]),...(TITLES[tk]?.[11]||[])];
 const L={}; /* lessons live in lessons-*.js */
 for(const [t,l] of Object.entries(window.AJ_L||{}))if(!L[t])L[t]=l;
 const BYID={};for(const [t,l] of Object.entries(L)){l.title=t;BYID[l.id]=l}
@@ -381,9 +382,14 @@ const CFG=window.AJYAL_CONFIG||{};
 const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
 const sb=CLOUD?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const KEY='ajyal.v1';
-const blank=()=>({v:1,setup:false,nick:'',age:'11',g:'m',pin:'',consentAt:'',done:{},chess:{},puz:{},hw:[],days:[],log:[],bank:{goal:'',target:0,saved:0},rev:{},revN:0,updated:0});
+/* الفئات العمرية: 5–7 (قارئ مبتدئ) و8–12. القيم القديمة 7 و11 و14 تتحوّل إلى 8 عند التحميل */
+const normAge=a=>a==='5'?'5':'8';
+const BAND_N={'5':'5–7 سنوات','8':'8–12 سنة'};
+/* أسئلة تحدّي المواد مكتوبة بمفاتيح عمر قديمة: 7 للصغار و11 لغيرهم */
+const cAge=()=>S.age==='5'?'7':'11';
+const blank=()=>({v:1,setup:false,nick:'',age:'8',g:'m',pin:'',consentAt:'',done:{},chess:{},puz:{},hw:[],days:[],log:[],bank:{goal:'',target:0,saved:0},rev:{},revN:0,updated:0});
 let S=blank();
-if(!CLOUD){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){}}
+if(!CLOUD){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){}S.age=normAge(S.age)}
 let saveT=null,tts=null,dirty=false;
 let SESSION=null,FAM=null,KIDS=[],CUR=null,ADDING=false,RECOVER=false,BOOT=CLOUD?'loading':'ready';
 const cacheKey=id=>'ajyal.c.'+id;
@@ -448,7 +454,7 @@ function useChild(row){
  let st=row.state||{};
  try{const c=JSON.parse(localStorage.getItem(cacheKey(row.id))||'null');if(c&&(c.updated||0)>(st.updated||0)){st=c;dirty=true}}catch(e){}
  CUR=row.id;
- S=Object.assign(blank(),st,{setup:true,pin:'',nick:row.nick,age:row.age_band,g:row.gender,consentAt:row.consent_at,noRel:!!row.no_rel});
+ S=Object.assign(blank(),st,{setup:true,pin:'',nick:row.nick,age:normAge(row.age_band),g:row.gender,consentAt:row.consent_at,noRel:!!row.no_rel});
  try{localStorage.setItem('ajyal.cur',row.id)}catch(e){}
  tab='path';lockParent();ADDING=false;
  if(dirty)pushNow();
@@ -469,7 +475,7 @@ async function signOut(){await pushNow();clearLocal();await sb.auth.signOut();}
 function leaveChild(){pushNow();CUR=null;S=blank();lockParent();try{localStorage.removeItem('ajyal.cur')}catch(e){}render();scrollTo(0,0)}
 
 /* ---------- account screens (parent) ---------- */
-const shell=inner=>{document.body.dataset.age='11';
+const shell=inner=>{document.body.dataset.age='8';
  $('#app').innerHTML=`<div class="onb"><div class="hero2">${langBtn()}${rafiq('happy')}<h1>أجيال</h1><p class="muted" style="margin:0">نبني اليوم أجيال الغد</p></div><div class="wrap" style="padding-top:22px">${inner}</div></div>`};
 function loadingView(){shell('<p class="muted" style="text-align:center">جارٍ التحميل…</p>')}
 function errorView(){shell(`<div class="card"><b>تعذّر الاتصال</b><p class="muted">تأكّد من الإنترنت ثم حاول مرة أخرى.</p><button class="btn wide" id="retry">حاول مرة أخرى</button></div>`);
@@ -516,7 +522,7 @@ function recoverView(){
   RECOVER=false;toast('غُيّرت كلمة السر.');loadFamily()})}
 function pickerView(){
  shell(`<h2>من سيتعلّم الآن؟</h2>
- ${KIDS.map(k=>`<button class="card kid" data-kid="${esc(k.id)}"><span class="av">${esc([...k.nick][0]||'؟')}</span><span><b style="font-size:20px">${esc(k.nick)}</b><br><span class="small muted">${({'7':'7–10 سنوات','11':'11–13 سنة','14':'14–17 سنة'})[k.age_band]||''}</span></span></button>`).join('')}
+ ${KIDS.map(k=>`<button class="card kid" data-kid="${esc(k.id)}"><span class="av">${esc([...k.nick][0]||'؟')}</span><span><b style="font-size:20px">${esc(k.nick)}</b><br><span class="small muted">${BAND_N[normAge(k.age_band)]}</span></span></button>`).join('')}
  <hr class="sep"><p class="small muted">للأهل</p>
  <form id="addf" class="card" novalidate><label class="f" for="apin" style="margin-top:0">لإضافة طفل، أدخل الرمز السرّي</label><input type="password" id="apin" class="pin" inputmode="numeric" maxlength="4" autocomplete="off"><p id="adderr" class="small err" aria-live="polite"></p><button class="btn ghost wide" type="submit">إضافة طفل</button></form>
  <div style="text-align:center"><button class="linkb" id="pout">تسجيل الخروج من الحساب</button></div>`);
@@ -558,7 +564,7 @@ let tab='path';
 
 /* ---------- onboarding (parent) ---------- */
 function onboarding(){
- document.body.dataset.age='11';
+ document.body.dataset.age='8';
  $('#app').innerHTML=`<div class="onb">
  <div class="hero2">${langBtn()}${rafiq('happy')}<h1>أجيال</h1><p class="muted" style="margin:0">نبني اليوم أجيال الغد</p></div>
  <div class="wrap" style="padding-top:22px">
@@ -570,9 +576,8 @@ function onboarding(){
  <p class="small muted" style="margin-top:6px">اسم يحبه الطفل ولا يدل على هويته.</p>
  <label class="f">عمر طفلك</label>
  <div class="chips" id="agech">
-  <button type="button" class="chip" data-v="7" aria-pressed="false">7–10 سنوات</button>
-  <button type="button" class="chip" data-v="11" aria-pressed="true">11–13 سنة</button>
-  <button type="button" class="chip" data-v="14" aria-pressed="false">14–17 سنة</button>
+  <button type="button" class="chip" data-v="5" aria-pressed="false">5–7 سنوات</button>
+  <button type="button" class="chip" data-v="8" aria-pressed="true">8–12 سنة</button>
  </div>
  <label class="f">طفلك ولد أم بنت؟</label>
  <div class="chips" id="gch">
@@ -600,7 +605,7 @@ function onboarding(){
  ${CLOUD&&KIDS.length?'<button class="btn ghost wide" type="button" id="oback" style="margin-top:12px">رجوع</button>':''}
  <p class="small muted" style="margin-top:14px">${CLOUD?'نسخة تجريبية. بيانات طفلك محفوظة في حسابك، ولا يراها أحد غيرك.':'وضع التجربة: البيانات تُحفظ على هذا الجهاز فقط.'}</p>
  </div></div>`;
- let age='11',gg='m';
+ let age='8',gg='m';
  const pick=(id,set)=>$(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$(id).querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));set(b.dataset.v)});
  pick('#agech',v=>age=v);pick('#gch',v=>gg=v);
  $('#oback')?.addEventListener('click',()=>{ADDING=false;render()});
@@ -639,14 +644,12 @@ function greet(){const h=new Date().getHours();return h<12?'صباح الخير'
 /* ---------- path ---------- */
 function vPath(){
  const a=S.age;
- const order=a==='7'?['story','money','feel','fam','health','think','safe','tech','land','cult','study']:['money','think','tech','safe','feel','fam','health','story','land','cult','study'];
+ const order=a==='5'?['story','money','feel','fam','health','think','safe','tech','land','cult','study']:['money','think','tech','safe','feel','fam','health','story','land','cult','study'];
  const n=Object.keys(S.done).length;
- const head=a==='14'
- ?`<div class="hero"><div><p class="muted" style="margin:0">${greet()}، ${nick()}</p><h1>مسارك هذا الأسبوع</h1><p class="muted">دروس قصيرة، حالات واقعية، وقرارك أنت. ${n?`أنهيت ${n} من الدروس حتى الآن.`:'ابدأ بأي درس جاهز.'}</p></div></div>`
- :`<div class="hero"><div><p class="muted" style="margin:0">${greet()} يا ${nick()}!</p><h1>${a==='7'?'هيا نتعلّم ونلعب':'لنكمل الرحلة'}</h1><p class="muted">${n?`${g('أنهيتَ','أنهيتِ')} ${n} من الدروس. ${g('أحسنت','أحسنتِ')}!`:g('الدوائر الخضراء دروس جاهزة. اختر واحدة.','الدوائر الخضراء دروس جاهزة. اختاري واحدة.')}</p></div>${rafiq('happy')}</div>`;
+ const head=`<div class="hero"><div><p class="muted" style="margin:0">${greet()} يا ${nick()}!</p><h1>${a==='5'?'هيا نتعلّم ونلعب':'لنكمل الرحلة'}</h1><p class="muted">${n?`${g('أنهيتَ','أنهيتِ')} ${n} من الدروس. ${g('أحسنت','أحسنتِ')}!`:g('الدوائر الخضراء دروس جاهزة. اختر واحدة.','الدوائر الخضراء دروس جاهزة. اختاري واحدة.')}</p></div>${rafiq('happy')}</div>`;
  const tday=dkey(),todo=[Object.values(S.done).some(d=>dkey(new Date(d.at))===tday),!!S.chess[tday],Object.keys(S.puz).some(k=>k.startsWith(tday))];
  const gd=todo.filter(Boolean).length;
- const cats=`<div class="cats">${order.map(tk=>`<button class="cat ${TR[tk].c}" data-go="${tk}"><span class="tile">${IL[TR[tk].ic]}</span>${TR[tk].s||TR[tk].n.split(' ')[0]}</button>`).join('')}${a==='7'?'':`<button class="cat c-chess" data-gotab="games"><span class="tile">${IL.game}</span>الشطرنج</button>`}</div>`;
+ const cats=`<div class="cats">${order.map(tk=>`<button class="cat ${TR[tk].c}" data-go="${tk}"><span class="tile">${IL[TR[tk].ic]}</span>${TR[tk].s||TR[tk].n.split(' ')[0]}</button>`).join('')}${a==='5'?'':`<button class="cat c-chess" data-gotab="games"><span class="tile">${IL.game}</span>الشطرنج</button>`}</div>`;
  const goal=`<div class="goal"><div><b style="font-size:19px">هدف اليوم</b><div class="small" style="opacity:.85">درس واحد، ولغز شطرنج، ولغز تفكير</div><div class="pbar"><i style="width:${gd/3*100}%"></i></div><div class="small" style="margin-top:6px;opacity:.85">${gd} من 3${gd===3?` · ${g('أحسنت','أحسنتِ')}!`:''}</div></div><span class="gi">${IL.target}</span></div>`;
  const bk=S.bank,pct=bk.target?Math.min(100,Math.round(bk.saved/bk.target*100)):0;
  const piggy=`<div class="card c-money bankc" style="margin-top:16px"><div class="piggy"><span class="tile" style="width:64px;height:64px;border-radius:20px">${IL.pig}</span><div><div class="muted small">حصّالتي</div><div class="amt">${bk.saved.toLocaleString('en-US')} <span style="font-size:18px">دينار</span></div></div></div>
@@ -657,12 +660,12 @@ function vPath(){
  <p class="small muted" style="margin:8px 0 0">حصّالة للتدريب فقط: أرقام تكتبها أنت، وليست نقوداً حقيقية.</p></div>`;
  const due=dueRev();
  const revc=due.length?`<button class="card revc c-think" id="openrev"><span class="tile">${IL.bulb}</span><span><b>مراجعة سريعة</b><br><span class="small muted">${({1:'سؤال واحد',2:'سؤالان'})[Math.min(5,due.length)]||Math.min(5,due.length)+' أسئلة'} من دروس ${g('أنهيتها','أنهيتِها')}. المراجعة تثبّت ما ${g('تعلمته','تعلمتِه')}.</span></span></button>`:'';
- return head+(KU?`<div class="card" style="margin:14px 0;background:#FFF6D9;border-color:#ffe7a3"><b>الدروس بالعربي حالياً</b><p class="small" style="margin:4px 0 0">ترجمة الدروس تُكتب وتُراجع، وتصل قريباً.</p></div>`:'')+cats+goal+revc+chalBanner()+(a==='7'?'':piggy)+order.map(tk=>{
-  const titles=TITLES[tk][a]||[];if(!titles.length)return'';
+ return head+(KU?`<div class="card" style="margin:14px 0;background:#FFF6D9;border-color:#ffe7a3"><b>الدروس بالعربي حالياً</b><p class="small" style="margin:4px 0 0">ترجمة الدروس تُكتب وتُراجع، وتصل قريباً.</p></div>`:'')+cats+goal+revc+chalBanner()+piggy+order.map(tk=>{
+  const titles=trackTitles(tk);if(!titles.length)return'';
   const t=TR[tk];
-  return `<section class="track ${t.c}" id="tr-${tk}"><div class="trackhead"><span class="tile">${IL[t.ic]}</span><div><h3>${t.n}</h3><small>${titles.length} ${titles.length>10?'درساً':'دروس'} لعمر ${({7:'7–10',11:'11–13',14:'14–17'})[a]}</small></div></div>
+  return `<section class="track ${t.c}" id="tr-${tk}"><div class="trackhead"><span class="tile">${IL[t.ic]}</span><div><h3>${t.n}</h3><small>${titles.length} ${titles.length>10?'درساً':'دروس'} لعمر ${BAND_N[a].replace(/ (سنوات|سنة)$/,'')}</small></div></div>
   <div class="nodes">${titles.map((ti,i)=>{const l=L[ti];const d=l&&S.done[l.id];const cls=!l?'soon':d?'done':'';
-   return `<button class="node ${cls}" data-l="${l?l.id:''}" data-t="${esc(ti)}"><span class="c">${!l?I.lock:d?I.wstar:a==='14'?i+1:I[t.fi||t.ic]}</span><span class="lbl">${esc(ti)}${!l?'<br><span class="tag">قريباً</span>':''}</span></button>`}).join('')}</div></section>`}).join('')
+   return `<button class="node ${cls}" data-l="${l?l.id:''}" data-t="${esc(ti)}"><span class="c">${!l?I.lock:d?I.wstar:I[t.fi||t.ic]}</span><span class="lbl">${esc(ti)}${!l?'<br><span class="tag">قريباً</span>':''}</span></button>`}).join('')}</div></section>`}).join('')
  +`<p class="small muted" style="text-align:center">الدروس المقفلة تُكتب الآن على قالب المنهج، ولا يُنشر أي درس قبل مراجعة المختصين.</p>`;
 }
 
@@ -723,7 +726,7 @@ function drawLesson(){
    else o.disabled=true;
   });
  }
- if(S.age==='7'&&tts&&LS.autoplay)tts.speak(stepText(s),{language:'ar'}).catch(()=>{});
+ if(S.age==='5'&&tts&&LS.autoplay)tts.speak(stepText(s),{language:'ar'}).catch(()=>{});
 }
 const ACT={sort:1,order:1,q:1};
 function bindAct(s){
@@ -829,7 +832,7 @@ function bindChess(){
 const SUBJ=['الرياضيات','العربي','العلوم','الإنكليزي','الاجتماعيات','التربية الإسلامية','أخرى'];
 function vHw(){
  const list=S.hw.slice().sort((a,b)=>(a.done-b.done)||a.due.localeCompare(b.due));
- return `<div class="hero"><div><h1>واجباتي</h1><p class="muted">${g('أضف الواجب، قسّمه إلى خطوات صغيرة، وابدأ بأولها اليوم.','أضيفي الواجب، قسّميه إلى خطوات صغيرة، وابدئي بأولها اليوم.')}</p></div>${S.age==='14'?'':rafiq()}</div>
+ return `<div class="hero"><div><h1>واجباتي</h1><p class="muted">${g('أضف الواجب، قسّمه إلى خطوات صغيرة، وابدأ بأولها اليوم.','أضيفي الواجب، قسّميه إلى خطوات صغيرة، وابدئي بأولها اليوم.')}</p></div>${rafiq()}</div>
  <button class="node c-study" data-l="study-split" style="flex-direction:row;max-width:none;width:100%;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px;text-align:start;transform:none;gap:14px"><span class="c" style="width:52px;height:52px;flex:none">${S.done['study-split']?I.wstar:I.book}</span><span class="lbl" style="flex:1">درس قصير: أقسّم الواجب الكبير<br><span class="small muted" style="font-weight:400">قسّم، وقّت، ابدأ</span></span></button>
  <form id="hwf" class="card" style="margin-top:16px" novalidate>
  <h3>واجب جديد</h3>
@@ -892,7 +895,7 @@ function vParent(){
  <h2>الإعدادات</h2>
  <div class="card"><label class="f" for="snk" style="margin-top:0">الاسم المستعار</label><input type="text" id="snk" maxlength="20" value="${esc(S.nick)}">
  <label class="f">الفئة العمرية (تغيّر التصميم والدروس)</label>
- <div class="chips" id="sage">${[['7','7–10'],['11','11–13'],['14','14–17']].map(([v,n])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${S.age===v}">${n}</button>`).join('')}</div>
+ <div class="chips" id="sage">${[['5','5–7'],['8','8–12']].map(([v,n])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${S.age===v}">${n}</button>`).join('')}</div>
  <label class="f">ولد أم بنت؟ (تغيّر طريقة المخاطبة في الدروس)</label>
  <div class="chips" id="sg">${[['m','ولد'],['f','بنت']].map(([v,n])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${S.g===v}">${n}</button>`).join('')}</div>
  <div class="row" style="margin-top:16px"><button class="btn" id="ssave">حفظ</button><button class="btn ghost" id="sout">خروج من لوحة الأهل</button></div></div>
@@ -964,8 +967,8 @@ function mathQs(sid,age,n){
   if(out.slice(0,-1).some(o=>o[0]===out[out.length-1][0])){out.pop();i--}}
  return out}
 function stageQs(k,n){const sid=curSeason().id;
- if(k==='math')return mathQs(sid,S.age,n);
- return ((CHD.q[sid]?.[k]||{})[S.age]||[]).slice((n-1)*5,n*5)}
+ if(k==='math')return mathQs(sid,cAge(),n);
+ return ((CHD.q[sid]?.[k]||{})[cAge()]||[]).slice((n-1)*5,n*5)}
 const qHtml=q=>q[0]!=='§'?esc(q):q.includes('=')?`<span dir="ltr" class="expr">${esc(q.slice(1))}</span><br>ما قيمة x؟`:`<span dir="ltr" class="expr">${esc(q.slice(1))} = ؟</span>`;
 
 function vChal(){
@@ -1103,9 +1106,9 @@ async function markRafSeen(){const id=CUR;delete RAFN[id];await pRpc('rafiq_mark
 const kidRow=()=>KIDS.find(x=>x.id===CUR);
 const RAF_ERR={off:'رفيق متوقف. اطلب من أهلك تشغيله من «للأهل».',limit_child:'خلصت رسائل اليوم مع رفيق. نكمل باچر!',limit_family:'خلصت رسائل العائلة لليوم. نكمل باچر!',limit_global:'رفيق مشغول كلش اليوم. جرّب باچر.',busy:'رفيق مشغول هسة. جرّب بعد دقيقة.',not_configured:'رفيق بعده ما اشتغل. قريباً!'};
 const STARTERS={
- '7':['ليش السما زرقة؟','علّمني لغز سهل','شلون أجمع فلوس بالحصّالة؟'],
- '11':['ساعدني أفهم الكسور','شنو الفرق بين الحاجة والرغبة؟','أعطني فكرة لقصة قصيرة'],
- '14':['شلون أنظّم وقتي للامتحانات؟','شلون أعرف إذا الخبر كاذب؟','اشرح لي الفائدة المركّبة']};
+ '5':['ليش السما زرقة؟','علّمني لغز سهل','شلون أجمع فلوس بالحصّالة؟'],
+ '8':['ساعدني أفهم الكسور','شنو الفرق بين الحاجة والرغبة؟','أعطني فكرة لقصة قصيرة'],
+};
 async function loadRafiq(){
  if(!CLOUD||!CUR)return;
  const id=CUR;
@@ -1123,7 +1126,7 @@ function vRafiq(){
  const row=kidRow();
  if(!row?.rafiq_on)return head+`<div class="card c-money"><div class="row"><span class="tile">${IL.home}</span><div><b>رفيق مقفل</b><p class="small muted" style="margin:2px 0 0">${g('اطلب','اطلبي')} من أهلك يشغّلونه من صفحة «للأهل».</p></div></div></div>`;
  if(RAF.for!==CUR){RAF={for:CUR,msgs:[],loaded:false,busy:false,err:''};setTimeout(loadRafiq,0)}
- const st=STARTERS[S.age]||STARTERS['11'];
+ const st=STARTERS[S.age]||STARTERS['8'];
  return head+`<div class="chat" id="chat" aria-live="polite">
  ${!RAF.loaded?'<p class="muted">جارٍ التحميل…</p>':RAF.msgs.length?rafBubbles(RAF.msgs):`<div class="rrow">${rafiq('happy')}<div class="bub r">هلا ${nick()}! آني رفيق. شنو ${g('تحب','تحبين')} نتعلّم اليوم؟</div></div>`}
  ${RAF.busy?`<div class="rrow">${rafiq()}<div class="bub r typing">رفيق يفكّر…</div></div>`:''}
