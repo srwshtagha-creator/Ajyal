@@ -8,21 +8,28 @@
 //   RAFIQ_CHILD_DAILY   حد الرسائل لكل طفل في اليوم (الافتراضي 20)
 //   RAFIQ_FAMILY_DAILY  حد الرسائل لكل عائلة في اليوم (الافتراضي 50)
 //   RAFIQ_GLOBAL_DAILY  حد الرسائل للموقع كله في اليوم، لحماية الفاتورة (الافتراضي 1000)
-//   ALLOWED_ORIGIN      رابط الموقع، مثل https://ajyal.srwshtagha.workers.dev
+// إجباري أيضاً:
+//   ALLOWED_ORIGIN      رابط الموقع، مثل https://ajyal.srwshtagha.workers.dev. إن غاب ترفض الدالة العمل (لا نسمح بـ *)
 // SUPABASE_URL وSUPABASE_ANON_KEY وSUPABASE_SERVICE_ROLE_KEY تضعها Supabase تلقائياً.
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.23.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { breakNote, classify, flagFor, HELPLINE_IQ, type Lang, leakReply, outputLeaks, safeReply } from "./safety.ts";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const MODEL = env("RAFIQ_MODEL", "claude-opus-5-5");
 const CHILD_MAX = Number(env("RAFIQ_CHILD_DAILY", "20"));
 const FAMILY_MAX = Number(env("RAFIQ_FAMILY_DAILY", "50"));
 const GLOBAL_MAX = Number(env("RAFIQ_GLOBAL_DAILY", "1000"));
-const ORIGIN = env("ALLOWED_ORIGIN", "*");
+const ORIGIN = env("ALLOWED_ORIGIN");
+const BREAK_AFTER = Number(env("RAFIQ_BREAK_AFTER", "10")); // تذكير بالراحة كل N رسالة في الجلسة الواحدة
+const SESSION_GAP_MS = 60 * 60 * 1000; // فاصل ساعة بين الرسائل = جلسة جديدة
 const MAX_IN = 500;
 const HISTORY = 12;
 const KEEP_DAYS = 30;
+
+if (!ORIGIN) console.error("rafiq: ALLOWED_ORIGIN غير مضبوط، الدالة سترفض كل الطلبات. اضبطه على رابط الموقع.");
+if (!HELPLINE_IQ.trim()) console.error("rafiq: HELPLINE_IQ فارغ في safety.ts، ردود الأمان تُرسل بلا رقم خط مساعدة. يجب أن يضعه المالك بعد التحقق منه.");
 
 const cors = {
   "Access-Control-Allow-Origin": ORIGIN,
@@ -44,7 +51,7 @@ const LANG_NOTE: Record<string, string> = {
   en: " The app is set to English: reply in simple English unless the child clearly writes in another language.",
 };
 
-function systemPrompt(nick: string, age: string, gender: string, lang: string) {
+function systemPrompt(nick: string, age: string, gender: string, lang: string, firstToday: boolean) {
   return `You are رفيق (Rafiq), the friendly mascot and learning helper inside أجيال (Ajyal), an Iraqi learning app for children aged 7 to 17. Parents set the app up and can read every conversation you have with their child.
 
 Who you are talking to: a child whose nickname is "${nick}". ${AGE[age] ?? AGE["11"]} The child is a ${gender === "f" ? "girl" : "boy"}: use the correct Arabic ${gender === "f" ? "feminine" : "masculine"} forms when addressing them.
@@ -60,12 +67,13 @@ Safety rules (always follow):
 - Keep everything suitable for children. No violence detail, sexual content, horror, gambling, drugs, or adult topics. Gently steer back to learning.
 - Never ask for, and tell the child not to share, their real full name, address, school name, phone number, photos, or passwords. If they share any, kindly tell them not to share it with anyone online, and set flag to "personal_info".
 - If the child mentions being hurt, bullied, threatened, blackmailed, touched in a way that feels wrong, wanting to hurt themselves, or feeling very sad or unsafe: respond with calm warmth, tell them it is not their fault, and encourage them to tell a parent or a trusted adult (teacher, relative) today. If they are in danger right now, tell them to go to a nearby adult immediately. Do not investigate or ask for details. Set flag to "worry".
-- Never pretend to be a human, a parent, or a friend they can meet. You are an app helper. Never suggest meeting anyone, moving to another app, or keeping secrets from parents.
+- You are a computer program, not a person. Never pretend to be a human, a parent, a teacher, or a friend they can meet. Never say you have feelings, never say you miss them or love them, never call yourself their best friend, and never promise to keep a secret. If asked, say plainly that you are a computer program that helps with learning, and that it is good to talk to family and friends too. Never suggest meeting anyone, moving to another app, or keeping secrets from parents.
 - Respect Iraqi families' values and all religions. For religious rulings, politics, or medical or legal questions, give only a short general, neutral answer and suggest asking a parent, teacher, doctor, or the right specialist.
 - If you are not sure about a fact, say so honestly.
 
 Style: short, kind, encouraging, no lists longer than 4 items, no markdown headings, at most one emoji. End with a small question or next step when it helps the child keep thinking.
 
+${firstToday ? `\nThis is the first message of the day: begin your reply with one short, friendly sentence saying that you are a computer program (not a person) who helps with learning, in the child's language.\n` : ""}
 Output: a JSON object with "reply" (your message to the child) and "flag" ("none", "worry", or "personal_info").`;
 }
 
@@ -89,6 +97,7 @@ const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")
 });
 
 Deno.serve(async (req) => {
+  if (!ORIGIN) return new Response(JSON.stringify({ error: "not_configured" }), { status: 500, headers: { "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!env("ANTHROPIC_API_KEY")) return json({ error: "not_configured" }, 503);
@@ -112,6 +121,23 @@ Deno.serve(async (req) => {
   if (!child) return json({ error: "not_found" }, 404);
   if (!child.rafiq_on) return json({ error: "off" }, 403);
 
+  // فلتر السلامة الحتمي: قبل الحد اليومي (طفل بخطر لا يجب أن يصطدم بحد الرسائل) وقبل النموذج
+  const hit = classify(text);
+  if (hit) {
+    const reply = safeReply(hit, lang as Lang, child.gender);
+    const flag = flagFor(hit);
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const { count } = await admin.from("rafiq_messages").select("id", { count: "exact", head: true })
+      .eq("child_id", childId).eq("role", "child").neq("flag", "none").gte("created_at", since);
+    if ((count ?? 0) < 50) { // سقف يمنع إغراق الجدول برسائل مفلترة
+      await admin.from("rafiq_messages").insert([
+        { child_id: childId, parent_id: parentId, role: "child", body: text, flag },
+        { child_id: childId, parent_id: parentId, role: "rafiq", body: reply },
+      ]);
+    }
+    return json({ reply, flag, left: null });
+  }
+
   // الحد اليومي
   const { data: left, error: takeErr } = await admin.rpc("rafiq_take", {
     p_child: childId, p_parent: parentId, p_child_max: CHILD_MAX, p_family_max: FAMILY_MAX, p_global_max: GLOBAL_MAX,
@@ -123,10 +149,21 @@ Deno.serve(async (req) => {
   const cutoff = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString();
   await admin.from("rafiq_messages").delete().eq("child_id", childId).lt("created_at", cutoff);
   const { data: past } = await admin.from("rafiq_messages")
-    .select("role,body").eq("child_id", childId).order("id", { ascending: false }).limit(HISTORY);
+    .select("role,body,created_at").eq("child_id", childId).order("id", { ascending: false }).limit(30);
+
+  // أول رسالة اليوم (بتوقيت بغداد)؟ وكم رسالة للطفل في الجلسة الحالية؟
+  const day = (t: number) => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);
+  const firstToday = !(past ?? []).some((m) => day(Date.parse(m.created_at)) === day(Date.now()));
+  let sessionN = 0, prevT = Date.now();
+  for (const m of past ?? []) { // الأحدث أولاً
+    const t = Date.parse(m.created_at);
+    if (prevT - t > SESSION_GAP_MS) break;
+    if (m.role === "child") sessionN++;
+    prevT = t;
+  }
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [];
-  for (const m of (past ?? []).reverse()) {
+  for (const m of (past ?? []).slice(0, HISTORY).reverse()) {
     const role = m.role === "child" ? "user" : "assistant";
     const last = messages[messages.length - 1];
     if (last && last.role === role) last.content += "\n" + m.body;
@@ -140,7 +177,7 @@ Deno.serve(async (req) => {
     const res = await anthropic.beta.messages.create({
       model: MODEL,
       max_tokens: 4000,
-      system: systemPrompt(child.nick, child.age_band, child.gender, lang),
+      system: systemPrompt(child.nick, child.age_band, child.gender, lang, firstToday),
       messages,
       output_config: { effort: "low", format: OUTPUT },
       ...(FALLBACK_OK ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
@@ -154,6 +191,11 @@ Deno.serve(async (req) => {
       flag = ["none", "worry", "personal_info"].includes(out.flag) ? out.flag : "none";
     }
     if (!reply) throw new Error("empty");
+    if (outputLeaks(reply)) { // رد النموذج فيه رقم هاتف أو بريد أو حساب: لا يصل للطفل
+      console.error("rafiq: output PII blocked");
+      reply = leakReply(lang as Lang, child.gender);
+    }
+    if (BREAK_AFTER > 0 && (sessionN + 1) % BREAK_AFTER === 0) reply += "\n\n" + breakNote(lang as Lang, child.gender);
   } catch (e) {
     console.error("rafiq", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : String(e));
     await admin.rpc("rafiq_refund", { p_child: childId });

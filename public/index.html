@@ -70,7 +70,8 @@ header.top .in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;alig
 nav.tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:#fff;box-shadow:0 -6px 20px rgba(16,40,61,.06);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.tabs button{background:none;border:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600;color:var(--soft)}
-nav.tabs button .tile{width:40px;height:34px;border-radius:12px;background:transparent}
+nav.tabs button .tile{width:40px;height:34px;border-radius:12px;background:transparent;position:relative}
+nav.tabs .dot{position:absolute;top:0;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#e5484d;border:2px solid #fff}
 nav.tabs button .tile svg{width:28px;height:28px}
 nav.tabs button[aria-current=page]{color:var(--ink)}
 nav.tabs button[aria-current=page] .tile{background:var(--kb)}
@@ -452,7 +453,7 @@ function useChild(row){
  try{localStorage.setItem('ajyal.cur',row.id)}catch(e){}
  tab='path';lockParent();ADDING=false;
  if(dirty)pushNow();
- render();scrollTo(0,0)}
+ render();scrollTo(0,0);loadRafN()}
 async function addChild({nick,age,g,pin}){
  if(!FAM?.has_pin){await setPin(pin)}
  const {data,error}=await sb.from('children').insert({nick,age_band:age,gender:g,consent_at:new Date().toISOString(),state:{}}).select().single();
@@ -630,7 +631,7 @@ function render(){
  ${langBtn()}<span class="stat" title="نجوم">${IL.star}<span>${stars()}</span></span></div></header>
  <main class="wrap">${view}</main>
  <nav class="tabs" aria-label="الأقسام"><div class="in">
- ${[['path','المسار',IL.path,'c-money'],['games','الألعاب',IL.game,'c-chess'],['hw','واجباتي',IL.book,'c-study'],['rafiq','رفيق',rafiq('happy'),'c-money'],['parent','للأهل',IL.home,'c-home']].map(([k,n,ic,c])=>`<button data-tab="${k}" class="${c}" ${tab===k?'aria-current="page"':''}><span class="tile">${ic}</span><span>${n}</span></button>`).join('')}
+ ${[['path','المسار',IL.path,'c-money'],['games','الألعاب',IL.game,'c-chess'],['hw','واجباتي',IL.book,'c-study'],['rafiq','رفيق',rafiq('happy'),'c-money'],['parent','للأهل',IL.home,'c-home']].map(([k,n,ic,c])=>`<button data-tab="${k}" class="${c}" ${tab===k?'aria-current="page"':''}><span class="tile">${ic}${k==='parent'&&RAFN?'<i class="dot" aria-hidden="true"></i>':''}</span><span>${n}</span></button>`).join('')}
  </div></nav>`;
  bind();
 }
@@ -1094,6 +1095,11 @@ function bindFriendsParent(){
   FR.for=null;toast(b.dataset.ok==='1'?'تمت الموافقة.':'تم.');render()})}
 /* ---------- rafiq (AI helper) ---------- */
 let RAF={for:null,msgs:[],loaded:false,busy:false,err:''};
+/* تنبيه الأهل: عدد رسائل الأطفال المقلقة غير المقروءة (نقطة حمراء على «للأهل») */
+let RAFN=0;
+function paintDot(){const t=document.querySelector('nav.tabs button[data-tab="parent"] .tile');if(!t)return;t.querySelector('.dot')?.remove();if(RAFN)t.insertAdjacentHTML('beforeend','<i class="dot" aria-hidden="true"></i>')}
+async function loadRafN(){if(!CLOUD||!CUR)return;const {data,error}=await sb.rpc('rafiq_unseen_count');if(error)return;const n=+data||0;if(n!==RAFN){RAFN=n;paintDot()}}
+async function markRafSeen(){const id=CUR;RAFN=0;paintDot();await sb.rpc('rafiq_mark_seen',{p_child:id});loadRafN()}
 const kidRow=()=>KIDS.find(x=>x.id===CUR);
 const RAF_ERR={off:'رفيق متوقف. اطلب من أهلك تشغيله من «للأهل».',limit_child:'خلصت رسائل اليوم مع رفيق. نكمل باچر!',limit_family:'خلصت رسائل العائلة لليوم. نكمل باچر!',limit_global:'رفيق مشغول كلش اليوم. جرّب باچر.',busy:'رفيق مشغول هسة. جرّب بعد دقيقة.',not_configured:'رفيق بعده ما اشتغل. قريباً!'};
 const STARTERS={
@@ -1140,6 +1146,7 @@ async function sendRafiq(text){
   if(code==='off'){const r=kidRow();if(r)r.rafiq_on=false}
   render();const t=$('#chatin');if(t)t.value=text;return}
  RAF.msgs.push({role:'rafiq',body:data.reply});render();
+ if(data.flag&&data.flag!=='none')loadRafN();
 }
 function bindRafiq(){
  const c=$('#chat');if(c)c.lastElementChild?.scrollIntoView({block:'nearest'});
@@ -1158,6 +1165,7 @@ function rafiqParentHtml(){
  <li>رسائل طفلك تُرسل إلى خدمة Claude من شركة Anthropic حتى تكتب الرد، ولا تُستخدم لتدريبها.</li>
  <li>تشوف كل المحادثات هنا، وتُحذف تلقائياً بعد 30 يوماً.</li>
  <li>حد أقصى 20 رسالة لكل طفل باليوم.</li>
+ <li>رفيق يقول لطفلك إنه برنامج كمبيوتر وليس إنساناً، وإذا كتب طفلك شي عن إيذاء النفس أو من يؤذيه أو معلومات شخصية يرد عليه بردّ ثابت ويظهر لك هنا، وتطلع نقطة حمراء على «للأهل».</li>
  <li>رفيق برنامج ذكي ويمكن يغلط أحياناً، فلا يغني عن المعلم أو الأهل.</li></ul>
  <button class="btn ${on?'ghost':'acc'}" id="rtog">${on?'إيقاف رفيق':'شغّل رفيق لطفلي'}</button></div>
  ${on?`${fl.length?`<div class="card flagw" style="margin-top:14px"><b>انتبه: رسائل تحتاج انتباهك</b>${fl.slice(-5).map(m=>`<p style="margin:8px 0 0">«${esc(m.body)}»<br><span class="small muted">${esc(new Date(m.created_at).toLocaleString('ar-IQ'))} · ${m.flag==='worry'?'قد يحتاج طفلك للحديث معك':'شارك معلومة شخصية'}</span></p>`).join('')}</div>`:''}
@@ -1165,6 +1173,7 @@ function rafiqParentHtml(){
  <div class="chat">${!RAF.loaded?'<p class="muted">جارٍ التحميل…</p>':RAF.msgs.length?RAF.msgs.map(m=>`<div class="bub ${m.role==='rafiq'?'r':'c'} ${m.flag==='worry'?'flagw':m.flag==='personal_info'?'flagp':''}">${esc(m.body)}</div>`).join(''):'<p class="muted">لا محادثات بعد.</p>'}</div></details>`:''}`;
 }
 function bindRafiqParent(){
+ if(RAF.loaded&&RAFN)markRafSeen();
  $('#rtog')?.addEventListener('click',async e=>{
   const row=kidRow();if(!row)return;const v=!row.rafiq_on;e.target.disabled=true;
   const {error}=await pRpc('child_update_settings',{p_child:CUR,p_patch:{rafiq_on:v}});
@@ -1174,7 +1183,11 @@ function bindRafiqParent(){
 
 /* ---------- binding ---------- */
 function bind(){
+<<<<<<< HEAD
  document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab!=='parent')lockParent();render();scrollTo(0,0)});
+=======
+ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab!=='parent')parentOK=false;else loadRafN();render();scrollTo(0,0)});
+>>>>>>> 2f490a8 (رفيق: سلامة الأطفال (فلتر قبل النموذج، إفصاح، تنبيه الأهل، حذف مجدول) (#11))
  document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const id=n.dataset.l;if(id){touchDay();openLesson(id)}else toast('«'+n.dataset.t+'» قيد الكتابة والمراجعة، ويصل قريباً.')});
  $('#openrev')?.addEventListener('click',openReview);
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.getElementById('tr-'+b.dataset.go)?.scrollIntoView({behavior:'smooth'}));
