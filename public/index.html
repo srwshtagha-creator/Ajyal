@@ -1028,7 +1028,7 @@ function vParent(){
  const actDays=wk.filter(d=>S.days.includes(dkey(d))).length;
  const hwDone=S.hw.filter(h=>h.done).length;
  const pm=S.log.find(x=>x.type==='lesson'&&x.text.includes('من أول محاولة'))||S.log[0];
- const topics=[...new Set(done.map(([id])=>({money:'المال',think:'التفكير',safe:'السلامة والقانون',story:'القصص والأخلاق',study:'مهارات الدراسة'})[BYID[id]?.tr]).filter(Boolean))];
+ const topics=[...new Set(done.map(([id])=>TR[BYID[id]?.tr]?.n).filter(Boolean))];
  return `<div class="hero" style="grid-template-columns:1fr"><div><h1>تقدّم ${nick()}</h1><p class="muted">ملخص هذا الأسبوع. الأرقام للتشجيع، لا للمقارنة.</p></div></div>
  <div class="moment"><span class="tile c-chess" style="width:72px;height:72px;border-radius:22px;background:#fff">${IL.star}</span><div><h3>لحظة الفخر</h3><p style="margin:0">${pm?esc(pm.text):'ستظهر هنا أول لحظة فخر بعد أن ينهي طفلك أول درس.'}</p></div></div>
  <div class="kpis">
