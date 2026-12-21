@@ -282,7 +282,39 @@ const D={
 'أجدادي وأنا':'My grandparents and me',
 };
 const t=s=>D[s]??s;
+Object.assign(D,{
+// ڕێکخستنی نوێی دیزاین (age bands, time limit, rest screen)
+'5–7 سنوات':'5–7 years',
+'8–12 سنة':'8–12 years',
+'5–7':'5–7',
+'8–12':'8–12',
+'اختر مساراً وابدأ.':'Pick a path and start.',
+'اختاري مساراً وابدئي.':'Pick a path and start.',
+'ابدأ':'Start',
+'درس واحد، ولغز تفكير':'One lesson and one thinking puzzle',
+'حصّالة للتدريب فقط، وليست نقوداً حقيقية.':'A practice piggy bank only, not real money.',
+'السابق':'Previous',
+'اختر المادة والموعد بالضغط، ونحن نجهّز لك ثلاث خطوات صغيرة.':'Tap the subject and the due date, and we will prepare three small steps for you.',
+'اختاري المادة والموعد بالضغط، ونحن نجهّز لك ثلاث خطوات صغيرة.':'Tap the subject and the due date, and we will prepare three small steps for you.',
+'دقيقة اليوم':'minutes today',
+'الحد اليومي للتعلّم':'Daily learning limit',
+'بلا حد':'No limit',
+'15 دقيقة':'15 minutes',
+'20 دقيقة':'20 minutes',
+'30 دقيقة':'30 minutes',
+'عند الوصول إلى الحد تظهر شاشة «وقت الراحة» بعد نهاية الدرس الجاري، بلا قطع في منتصف سؤال.':'When the limit is reached, a “Rest time” screen appears after the current lesson ends, never in the middle of a question.',
+'قراءة الدروس بالصوت تلقائياً':'Read lessons aloud automatically',
+'وقت الراحة':'Rest time',
+'تعلّمتَ اليوم كثيراً. هيا نرتاح، ونكمل غداً.':'You learned a lot today. Let’s rest and continue tomorrow.',
+'تعلّمتِ اليوم كثيراً. هيا نرتاح، ونكمل غداً.':'You learned a lot today. Let’s rest and continue tomorrow.',
+'هذه هي الإجابات الصحيحة.':'These are the right answers.',
+'هذا هو الترتيب الصحيح.':'This is the right order.',
+'إضافة صديق':'Add a friend',
+'أهلك يضيفون رمز صديقك من «للأهل».':'Your parents add your friend’s code from “For parents”.',
+'الإجابة الصحيحة:':'The right answer:'
+});
 const P=[
+ [/^الإجابة الصحيحة: (.+)\.$/,(m,a)=>`The right answer: ${a}.`],
  [/^(سؤال واحد|سؤالان|\d+ أسئلة) من دروس أنهيتِ?ها\. المراجعة تثبّت ما تعلمتِ?ه\.$/,(m,a)=>`${a==='سؤال واحد'?'1 question':a==='سؤالان'?'2 questions':a.replace(' أسئلة',' questions')} from lessons you finished. Reviewing makes what you learned stick.`],
  [/^مراجعة · (.+)$/,(m,a)=>`Review · ${t(a)}`],
  [/^(واحدة|\d+) في المكان الخطأ، ملوّنة بالبرتقالي\. (.+)$/,(m,a,b)=>`${a==='واحدة'?'One is':a+' are'} in the wrong place, shown in orange. ${({'غيّرها ثم تحقّق مرة أخرى.':'Change it, then check again.','غيّريها ثم تحقّقي مرة أخرى.':'Change it, then check again.','اضغط عليها لإرجاعها، ثم أكمل الترتيب.':'Tap it to put it back, then finish the order.','اضغطي عليها لإرجاعها، ثم أكملي الترتيب.':'Tap it to put it back, then finish the order.'})[b]||b}`],
