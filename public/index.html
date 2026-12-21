@@ -826,7 +826,7 @@ function drawLesson(){
  const canTalk=!!tts,pct=Math.round(i/n*100),prevOk=i>0&&!ACT[l.steps[i-1].t]&&!l.review;
  $('#ovl').innerHTML=`<div class="ov ${TR[l.tr]?.c||'c-study'}" role="dialog" aria-modal="true" aria-label="${esc(l.title)}">
  <div class="bar"><button class="btn sqb ghost" id="lx" aria-label="إغلاق">${I.x}</button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i><span class="pav" style="inset-inline-start:${pct}%" aria-hidden="true">${esc([...(S.nick||'؟')][0])}</span></div></div>
- <div class="body"${LANG==='en'?' dir="rtl"':''}>${pic?img(ASSET.lesson[l.tr]||ASSET.scene.done,'pic'):''}<p class="draft">${esc(l.title)} · لعمر ${l.age} · مسودة تجريبية لم تُراجع بعد</p><div class="kind">${esc(s.k)}</div>${b}</div>
+ <div class="body"${LANG==='en'?' dir="rtl"':''}>${pic?img(ASSET.lesson[l.tr]||ASSET.scene.done,'pic'):''}<p class="draft">${esc(l.title)}</p><div class="kind">${esc(s.k)}</div>${b}</div>
  <div class="foot"><div class="in">${prevOk?`<button class="btn sqb" id="lprev" aria-label="السابق">${I.back}</button>`:''}${canTalk?`<button class="btn sqb" id="lspk" aria-label="اقرأ لي">${I.spk}</button>`:''}<button class="btn acc" id="lnext" ${ACT[s.t]?'disabled':''}>${s.t==='q'?g('اختر إجابة','اختاري إجابة'):ACT[s.t]?g('تحقّق','تحقّقي'):i===n-1?(l.review?'أنهيت المراجعة':'أنهيت الدرس'):'التالي'}</button></div></div></div>`;
  fadeImgs();
  $('#lx').onclick=closeLesson;
@@ -1043,6 +1043,7 @@ function vParent(){
  <div class="week">${wk.map(d=>`<span class="${S.days.includes(dkey(d))?'on':''}" title="${dkey(d)}">${dn[d.getDay()]}</span>`).join('')}</div></div>
  <div class="dinner" style="margin-top:14px"><h3>سؤال العشاء</h3><p style="margin:0;font-size:19px">${S.dinner?esc(G(S.dinner.q)):'بعد أول درس، نقترح هنا سؤالاً واحداً تفتح به حديثاً مع طفلك.'}</p>${S.dinner?`<p class="small" style="margin:8px 0 0;opacity:.85">من درس «${esc(S.dinner.from)}»</p>`:''}</div>
  <div class="card" style="margin-top:14px"><b>المواضيع التي تعلّمها</b><p style="margin:4px 0 0">${topics.length?topics.map(esc).join('، '):'لا شيء بعد.'}</p></div>
+ <p class="small muted" style="margin-top:10px">دروس أجيال مسودة تجريبية لم تُراجع بعد، وتُراجع مع مختصين قبل النشر الواسع.</p>
  <hr class="sep">
  <h2>الإعدادات</h2>
  <div class="card"><label class="f" for="snk" style="margin-top:0">الاسم المستعار</label><input type="text" id="snk" maxlength="20" value="${esc(S.nick)}">

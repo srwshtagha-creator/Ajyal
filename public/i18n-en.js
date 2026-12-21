@@ -283,6 +283,7 @@ const D={
 };
 const t=s=>D[s]??s;
 Object.assign(D,{
+'دروس أجيال مسودة تجريبية لم تُراجع بعد، وتُراجع مع مختصين قبل النشر الواسع.':'Ajyal lessons are experimental drafts that have not been reviewed yet. They are reviewed with specialists before wide release.',
 // ڕێکخستنی نوێی دیزاین (age bands, time limit, rest screen)
 '5–7 سنوات':'5–7 years',
 '8–12 سنة':'8–12 years',
