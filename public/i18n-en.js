@@ -283,6 +283,7 @@ const D={
 };
 const t=s=>D[s]??s;
 Object.assign(D,{
+'اختر الطفل من «الأطفال» ثم افتح قسم رفيق.':'Pick the child from “Children”, then open the Rafiq section.',
 'الأصدقاء يُضافون بالرمز فقط وبموافقة الأهل.':'Friends are added by code only, with parent approval.',
 'دروس أجيال مسودة تجريبية لم تُراجع بعد، وتُراجع مع مختصين قبل النشر الواسع.':'Ajyal lessons are experimental drafts that have not been reviewed yet. They are reviewed with specialists before wide release.',
 // ڕێکخستنی نوێی دیزاین (age bands, time limit, rest screen)
@@ -316,6 +317,8 @@ Object.assign(D,{
 'الإجابة الصحيحة:':'The right answer:'
 });
 const P=[
+ [/^(\d+) جديدة$/,(m0,a)=>`${a} new`],
+ [/^رسائل مقلقة جديدة عند: (.+)$/,(m0,a)=>`New worrying messages from: ${a.replace(/، /g,', ')}`],
  [/^الإجابة الصحيحة: (.+)\.$/,(m,a)=>`The right answer: ${a}.`],
  [/^(سؤال واحد|سؤالان|\d+ أسئلة) من دروس أنهيتِ?ها\. المراجعة تثبّت ما تعلمتِ?ه\.$/,(m,a)=>`${a==='سؤال واحد'?'1 question':a==='سؤالان'?'2 questions':a.replace(' أسئلة',' questions')} from lessons you finished. Reviewing makes what you learned stick.`],
  [/^مراجعة · (.+)$/,(m,a)=>`Review · ${t(a)}`],

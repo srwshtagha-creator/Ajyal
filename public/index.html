@@ -1356,7 +1356,7 @@ function rafiqParentHtml(){
  if(on&&RAF.for!==CUR){RAF={for:CUR,msgs:[],loaded:false,busy:false,err:''};setTimeout(loadRafiq,0)}
  const fl=RAF.msgs.filter(m=>m.role==='child'&&m.flag!=='none');
  const unseen=RAFN[CUR]||0,others=KIDS.filter(k=>k.id!==CUR&&RAFN[k.id]);
- return `<hr class="sep"><h2>رفيق، المساعد الذكي${unseen?` <span class="tag" style="background:#e5484d;color:#fff">${unseen} جديدة</span>`:''}</h2>
+ return `<hr class="sep"><h2>رفيق، المساعد الذكي${unseen?` <span class="tag" style="background:#c62a2f;color:#fff;font-size:16px;padding:4px 12px">${unseen} جديدة</span>`:''}</h2>
  ${others.length?`<div class="card flagw" style="margin-bottom:12px"><b>رسائل مقلقة جديدة عند: ${others.map(k=>esc(k.nick)).join('، ')}</b><p class="small muted" style="margin:2px 0 0">اختر الطفل من «الأطفال» ثم افتح قسم رفيق.</p></div>`:''}
  <div class="card">
  <p style="margin-top:0">رفيق يجاوب طفلك على أسئلة الدراسة والفضول بلغة تناسب عمره، ويساعده يفكّر بدل ما يعطيه الحل جاهز. ما يطلب معلومات شخصية، وإذا ذكر طفلك شي يقلق ينصحه يحچي وياكم ونعلّمكم هنا.</p>
