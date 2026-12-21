@@ -168,6 +168,12 @@ body[data-age="5"] .opt{min-height:88px;font-size:1.1em}
 .seq .opt{flex:1}.pool{display:grid;gap:10px;padding-top:14px;border-top:3px dashed var(--p-200)}
 .fb{margin-top:16px;padding:14px 16px;border-radius:20px;font-weight:700;display:flex;gap:12px;align-items:flex-start}
 .fb.ok{background:var(--ok);color:var(--ok-ink)}.fb.no{background:var(--no);color:var(--no-ink)}
+/* الصح والخطأ لا يعتمدان على اللون وحده: علامة ✓ أو ✕ مع النص */
+.fb.ok::before,.fb.no::before,.opt.ok::after,.opt.no::after,.srow.ok .sx::before,.srow.no .sx::before{content:"";flex:none;display:inline-block;width:1.3em;height:1.3em;background:currentColor;-webkit-mask:var(--mk) center/contain no-repeat;mask:var(--mk) center/contain no-repeat;vertical-align:-.25em}
+.fb.ok::before,.opt.ok::after,.srow.ok .sx::before{--mk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E")}
+.fb.no::before,.opt.no::after,.srow.no .sx::before{--mk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}
+.opt.ok::after,.opt.no::after{margin-inline-start:10px}
+.srow.ok .sx::before,.srow.no .sx::before{margin-inline-end:8px}
 .draft{font-size:15px;color:var(--soft);margin:0 0 10px}
 .cele{text-align:center;padding:24px 0}
 .cele .stars{display:flex;justify-content:center;gap:10px;margin:14px 0}
