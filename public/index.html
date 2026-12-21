@@ -395,27 +395,41 @@ const save=()=>{S.updated=Date.now();
 async function pushNow(){
  clearTimeout(saveT);if(!CLOUD||!CUR||!dirty)return;
  const st=JSON.parse(JSON.stringify(S));delete st.pin;delete st.setup;
- const {error}=await sb.from('children').update({state:st,nick:S.nick,age_band:S.age,gender:S.g}).eq('id',CUR);
- if(!error){dirty=false;const k=KIDS.find(x=>x.id===CUR);if(k)Object.assign(k,{state:st,nick:S.nick,age_band:S.age,gender:S.g})}
+ const {error}=await sb.from('children').update({state:st}).eq('id',CUR);
+ if(!error){dirty=false;const k=KIDS.find(x=>x.id===CUR);if(k)k.state=st}
 }
 addEventListener('online',()=>pushNow());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushNow()});
 
-const needPin=()=>CLOUD?!FAM?.pin_hash:true;
-async function hashPin(p){
- const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ajyal:'+(SESSION?.user?.id||'')+':'+p));
- return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function checkPin(p){return CLOUD?(!!FAM?.pin_hash&&await hashPin(p)===FAM.pin_hash):p===S.pin}
-async function setPin(p){
- const pin_hash=await hashPin(p);
- const {data,error}=await sb.from('families').upsert({parent_id:SESSION.user.id,pin_hash}).select().single();
- if(error)throw error;FAM=data}
-const netMsg=x=>{const m=String(x?.message||x||'');
+const needPin=()=>CLOUD?!FAM?.has_pin:true;
+/* السحابة: الرمز يُفحص في السيرفر (parent_pin_check) ويرجع رمز فتح PTOK قصير العمر تحتاجه كل إعدادات الأهل */
+let PTOK='',PINMSG='';
+async function checkPin(p){
+ if(!CLOUD)return p===S.pin;
+ const {data,error}=await sb.rpc('parent_pin_check',{p_pin:p});
+ if(error){PINMSG=netMsg(error);return false}
+ if(data?.ok){PTOK=data.token;return true}
+ PINMSG=data?.reason==='locked'?'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى، أو غيّر الرمز بكلمة سر حسابك.':data?.reason==='wrong'?`الرمز غير صحيح. بقي ${data.left} من المحاولات.`:'الرمز غير صحيح.';
+ return false}
+/* old=null عند أول رمز أو «نسيت الرمز» (بعد signInWithPassword مباشرة) */
+async function setPin(p,old=null){
+ const {data,error}=await sb.rpc('parent_pin_set',{p_new_pin:p,p_old_pin:old});
+ if(error)throw error;
+ if(!data?.ok)throw Object.assign(new Error(data?.reason==='reauth_required'?'أعد المحاولة: سجّل الدخول بكلمة السر أولاً.':data?.reason==='locked'?'محاولات كثيرة. انتظر 15 دقيقة.':data?.reason==='wrong'?'الرمز الحالي غير صحيح.':'الرمز 4 أرقام.'),{ui:true});
+ PTOK=data.token;FAM={...(FAM||{}),parent_id:SESSION.user.id,has_pin:true}}
+/* استدعاء دالة تحتاج فتح لوحة الأهل. إذا انتهت الجلسة نقفل اللوحة */
+function lockParent(){if(CLOUD&&PTOK){sb.rpc('parent_lock',{p_token:PTOK});PTOK=''}parentOK=false}
+async function pRpc(fn,args){
+ const r=await sb.rpc(fn,{...args,p_token:PTOK});
+ if(r.error&&/unlock_expired/.test(r.error.message||'')){PTOK='';lockParent();render()}
+ return r}
+const netMsg=x=>{if(x?.ui)return x.message;const m=String(x?.message||x||'');
  if(/Invalid login credentials/i.test(m))return 'البريد أو كلمة السر غير صحيحة.';
  if(/Email not confirmed/i.test(m))return 'لم تؤكّد بريدك بعد. افتح الرسالة التي أرسلناها لك واضغط الرابط.';
  if(/already registered|already exists/i.test(m))return 'هذا البريد مسجّل من قبل. جرّب «تسجيل الدخول».';
  if(/rate limit|too many/i.test(m))return 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.';
  if(/password/i.test(m)&&/least|short|weak/i.test(m))return 'كلمة السر قصيرة أو سهلة. استخدم 8 أحرف على الأقل.';
+ if(/unlock_expired/.test(m))return 'انتهت جلسة لوحة الأهل. أدخل الرمز مرة أخرى.';
  if(/too many children/i.test(m))return 'وصلت إلى الحد الأقصى: 8 أطفال لكل عائلة.';
  if(/fetch|network|Failed/i.test(m))return 'لا يوجد اتصال بالإنترنت. تأكّد من الشبكة وحاول مرة أخرى.';
  return 'حدث خطأ. حاول مرة أخرى بعد قليل.'};
@@ -423,7 +437,7 @@ const netMsg=x=>{const m=String(x?.message||x||'');
 /* ---------- family data ---------- */
 async function loadFamily(){
  BOOT='loading';render();
- const [f,k]=await Promise.all([sb.from('families').select('*').maybeSingle(),sb.from('children').select('*').order('created_at')]);
+ const [f,k]=await Promise.all([sb.from('families').select('parent_id,has_pin,consent_at').maybeSingle(),sb.from('children').select('*').order('created_at')]);
  if(f.error||k.error){BOOT='error';render();return}
  FAM=f.data;KIDS=k.data||[];BOOT='ready';
  const last=localStorage.getItem('ajyal.cur');
@@ -434,25 +448,25 @@ function useChild(row){
  let st=row.state||{};
  try{const c=JSON.parse(localStorage.getItem(cacheKey(row.id))||'null');if(c&&(c.updated||0)>(st.updated||0)){st=c;dirty=true}}catch(e){}
  CUR=row.id;
- S=Object.assign(blank(),st,{setup:true,pin:'',nick:row.nick,age:row.age_band,g:row.gender,consentAt:row.consent_at});
+ S=Object.assign(blank(),st,{setup:true,pin:'',nick:row.nick,age:row.age_band,g:row.gender,consentAt:row.consent_at,noRel:!!row.no_rel});
  try{localStorage.setItem('ajyal.cur',row.id)}catch(e){}
- tab='path';parentOK=false;ADDING=false;
+ tab='path';lockParent();ADDING=false;
  if(dirty)pushNow();
  render();scrollTo(0,0)}
 async function addChild({nick,age,g,pin}){
- if(!FAM||!FAM.pin_hash){await setPin(pin)}
+ if(!FAM?.has_pin){await setPin(pin)}
  const {data,error}=await sb.from('children').insert({nick,age_band:age,gender:g,consent_at:new Date().toISOString(),state:{}}).select().single();
  if(error)throw error;
  KIDS.push(data);useChild(data)}
 async function removeChild(id){
- const {error}=await sb.from('children').delete().eq('id',id);
+ const {error}=await pRpc('child_delete',{p_child:id});
  if(error){toast(netMsg(error));return}
  try{localStorage.removeItem(cacheKey(id));localStorage.removeItem('ajyal.cur')}catch(e){}
- KIDS=KIDS.filter(x=>x.id!==id);CUR=null;dirty=false;S=blank();parentOK=false;
+ KIDS=KIDS.filter(x=>x.id!==id);CUR=null;dirty=false;S=blank();lockParent();
  toast('حُذفت بيانات الطفل.');render()}
 function clearLocal(){try{Object.keys(localStorage).filter(k=>k.startsWith('ajyal.')).forEach(k=>localStorage.removeItem(k))}catch(e){}}
 async function signOut(){await pushNow();clearLocal();await sb.auth.signOut();}
-function leaveChild(){pushNow();CUR=null;S=blank();parentOK=false;try{localStorage.removeItem('ajyal.cur')}catch(e){}render();scrollTo(0,0)}
+function leaveChild(){pushNow();CUR=null;S=blank();lockParent();try{localStorage.removeItem('ajyal.cur')}catch(e){}render();scrollTo(0,0)}
 
 /* ---------- account screens (parent) ---------- */
 const shell=inner=>{document.body.dataset.age='11';
@@ -517,7 +531,7 @@ function bindForgotPin(){$('#fpf')?.addEventListener('submit',async e=>{e.preven
  if(!/^\d{4}$/.test(p)){$('#fperr').textContent='الرمز 4 أرقام.';return}
  const {error}=await sb.auth.signInWithPassword({email:SESSION.user.email,password:$('#fpw').value});
  if(error){$('#fperr').textContent=netMsg(error);return}
- try{await setPin(p);parentOK=true;toast('غُيّر الرمز السرّي.');render()}catch(x){$('#fperr').textContent=netMsg(x)}})}
+ try{await setPin(p);parentOK=true;RAF.for=null;toast('غُيّر الرمز السرّي.');render()}catch(x){$('#fperr').textContent=netMsg(x)}})}
 function familyHtml(){return `<hr class="sep"><h2>العائلة والحساب</h2>
  <div class="card"><p class="small muted" style="margin-top:0">الحساب: <span dir="ltr">${esc(SESSION?.user?.email||'')}</span></p>
  <div class="row"><button class="btn" id="fkids">الأطفال (${KIDS.length})</button><button class="btn ghost" id="fadd">إضافة طفل</button><button class="btn ghost" id="fout">تسجيل الخروج</button></div></div>
@@ -525,11 +539,11 @@ function familyHtml(){return `<hr class="sep"><h2>العائلة والحساب<
  <button class="btn ghost" id="fdel" style="font-size:15px">حذف الحساب وكل البيانات</button></details>`}
 function bindFamily(){
  $('#fkids').onclick=leaveChild;
- $('#fadd').onclick=()=>{pushNow();CUR=null;ADDING=true;parentOK=false;S=blank();render();scrollTo(0,0)};
+ $('#fadd').onclick=()=>{pushNow();CUR=null;ADDING=true;lockParent();S=blank();render();scrollTo(0,0)};
  $('#fout').onclick=signOut;
  let arm=false;
  $('#fdel').onclick=async e=>{if(!arm){arm=true;e.target.textContent='اضغط مرة أخرى للتأكيد';return}
-  e.target.disabled=true;const {error}=await sb.rpc('delete_my_account');
+  e.target.disabled=true;const {error}=await pRpc('delete_my_account',{});
   if(error){e.target.disabled=false;toast(netMsg(error));return}
   clearLocal();await sb.auth.signOut().catch(()=>{});SESSION=null;toast('حُذف الحساب وكل بياناته.');render()}}
 
@@ -889,15 +903,20 @@ function vParent(){
  ${CLOUD?familyHtml():''}`;
 }
 function bindParent(){
- if(!parentOK){$('#pinf').addEventListener('submit',async e=>{e.preventDefault();if(await checkPin($('#pin2').value)){parentOK=true;RAF.for=null;render()}else $('#perr').textContent='الرمز غير صحيح.'});if(CLOUD)bindForgotPin();return}
+ if(!parentOK){$('#pinf').addEventListener('submit',async e=>{e.preventDefault();if(await checkPin($('#pin2').value)){parentOK=true;RAF.for=null;render()}else $('#perr').textContent=CLOUD?PINMSG:'الرمز غير صحيح.'});if(CLOUD)bindForgotPin();return}
  if(CLOUD){bindFamily();bindRafiqParent()}
  bindFriendsParent();
  let age=S.age;
  $('#sage').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;age=b.dataset.v;$('#sage').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
  let gg=S.g;
  $('#sg').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;gg=b.dataset.v;$('#sg').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
- $('#ssave').onclick=()=>{const n=$('#snk').value.trim();if(n)S.nick=n;S.age=age;S.g=gg;save();render();toast('حُفظت الإعدادات.')};
- $('#sout').onclick=()=>{parentOK=false;tab='path';render()};
+ $('#ssave').onclick=async()=>{const n=$('#snk').value.trim();
+  if(CLOUD){const patch={age_band:age,gender:gg};if(n)patch.nick=n;
+   const {data,error}=await pRpc('child_update_settings',{p_child:CUR,p_patch:patch});
+   if(error){toast(netMsg(error));return}
+   Object.assign(kidRow()||{},data);S.nick=data.nick;S.age=data.age_band;S.g=data.gender;save();render();toast('حُفظت الإعدادات.');return}
+  if(n)S.nick=n;S.age=age;S.g=gg;save();render();toast('حُفظت الإعدادات.')};
+ $('#sout').onclick=()=>{lockParent();tab='path';render()};
  let arm=false;
  $('#sreset').onclick=e=>{if(!arm){arm=true;e.target.textContent='اضغط مرة أخرى للتأكيد';return}
   if(CLOUD){removeChild(CUR);return}
@@ -992,9 +1011,9 @@ async function loadFriends(){
  if(CUR!==id)return;
  FR={for:id,list:error?[]:data||[],busy:false,err:error?netMsg(error):''};
  if(tab==='games'||tab==='parent')render()}
-async function syncScore(){
- if(!CLOUD||!CUR)return;const {score,stages}=seasonScore();
- await sb.from('season_scores').upsert({child_id:CUR,season:curSeason().id,score,stages,updated_at:new Date().toISOString()},{onConflict:'child_id,season'})}
+async function syncScore(k,n,ok){
+ if(!CLOUD||!CUR)return;
+ await sb.rpc('submit_stage_score',{p_child:CUR,p_season:curSeason().id,p_subject:k,p_stage:n,p_score:ok})}
 
 function openStage(k,n){
  const qs=stageQs(k,n);if(qs.length<5){toast('هذه المرحلة قيد الكتابة.');return}
@@ -1020,7 +1039,7 @@ function stageDone(){
  const was=st[key]||0;st[key]=Math.max(was,ok);
  const pass=ok>=3,hasNext=n<se.stages;
  if(pass&&was<3)addLog('chal',`${S.nick} ${g('عبر','عبرت')} المرحلة ${n} في تحدّي ${s.n}.`);
- save();syncScore();
+ save();syncScore(k,n,ok);
  $('#ovl').innerHTML=`<div class="ov" role="dialog" aria-modal="true"><div class="body cele">
  ${rafiq(pass?'happy':'').replace('class="raf"','class="raf" style="width:140px"')}
  <h1>${pass?`${g('أحسنت','أحسنتِ')} يا ${nick()}!`:'محاولة حلوة!'}</h1>
@@ -1063,9 +1082,13 @@ function friendsParentHtml(){
  return `<h2 style="margin-top:22px">الأصدقاء وتحدّي المواد</h2>${fr}
  <label class="consent" style="margin-top:12px"><input type="checkbox" id="snorel" ${S.noRel?'':'checked'}><span>إظهار مادة التربية الإسلامية في تحدّي المواد</span></label>`}
 function bindFriendsParent(){
- $('#snorel')?.addEventListener('change',e=>{S.noRel=!e.target.checked;save();toast('حُفظ.')});
+ $('#snorel')?.addEventListener('change',async e=>{const v=!e.target.checked;
+  if(CLOUD){const {data,error}=await pRpc('child_update_settings',{p_child:CUR,p_patch:{no_rel:v}});
+   if(error){e.target.checked=!e.target.checked;toast(netMsg(error));return}
+   Object.assign(kidRow()||{},data);S.noRel=data.no_rel;toast('حُفظ.');return}
+  S.noRel=v;save();toast('حُفظ.')});
  document.querySelectorAll('[data-fa]').forEach(b=>b.onclick=async()=>{b.disabled=true;
-  const {error}=await sb.rpc('friend_answer',{p_link:b.dataset.fa,p_ok:b.dataset.ok==='1'});
+  const {error}=await pRpc('friend_answer',{p_link:b.dataset.fa,p_ok:b.dataset.ok==='1'});
   if(error){b.disabled=false;toast(netMsg(error));return}
   FR.for=null;toast(b.dataset.ok==='1'?'تمت الموافقة.':'تم.');render()})}
 /* ---------- rafiq (AI helper) ---------- */
@@ -1143,14 +1166,14 @@ function rafiqParentHtml(){
 function bindRafiqParent(){
  $('#rtog')?.addEventListener('click',async e=>{
   const row=kidRow();if(!row)return;const v=!row.rafiq_on;e.target.disabled=true;
-  const {error}=await sb.from('children').update({rafiq_on:v}).eq('id',CUR);
+  const {error}=await pRpc('child_update_settings',{p_child:CUR,p_patch:{rafiq_on:v}});
   if(error){e.target.disabled=false;toast(netMsg(error));return}
   row.rafiq_on=v;toast(v?'شغّلنا رفيق.':'أوقفنا رفيق.');render()});
 }
 
 /* ---------- binding ---------- */
 function bind(){
- document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab!=='parent')parentOK=false;render();scrollTo(0,0)});
+ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab!=='parent')lockParent();render();scrollTo(0,0)});
  document.querySelectorAll('.node').forEach(n=>n.onclick=()=>{const id=n.dataset.l;if(id){touchDay();openLesson(id)}else toast('«'+n.dataset.t+'» قيد الكتابة والمراجعة، ويصل قريباً.')});
  $('#openrev')?.addEventListener('click',openReview);
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.getElementById('tr-'+b.dataset.go)?.scrollIntoView({behavior:'smooth'}));
