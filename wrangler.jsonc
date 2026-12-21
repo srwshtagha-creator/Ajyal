@@ -1,8 +1,6 @@
 {
-  // إعدادات Cloudflare: الموقع ملفات ثابتة من مجلد public، بدون بناء
   "name": "ajyal",
-  "compatibility_date": "2026-12-16",
-  "workers_dev": true,
+  "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./public"
   }
