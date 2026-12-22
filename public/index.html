@@ -156,6 +156,9 @@ body[data-age="5"] .node .lbl{font-size:20px}
 .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opt{text-align:center;min-height:64px;padding:14px 18px;border-radius:22px;border:2px solid var(--p-200);border-bottom-width:6px;background:#fff;font-weight:800;color:var(--ink);transition:transform .12s;display:flex;align-items:center;justify-content:center;gap:10px}
 body[data-age="5"] .opt{min-height:88px;font-size:1.1em}
+.say{outline:4px solid var(--acc);outline-offset:3px;transform:scale(1.03);transition:outline-color .15s,transform .15s}
+body.talking #lspk{animation:spk .8s ease-in-out infinite alternate}@keyframes spk{to{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.say{transform:none}body.talking #lspk{animation:none}}
 .opts .opt.pic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 8px}.opt .oe{font-size:2.4em;line-height:1}
 .opts.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .opt:active{transform:translateY(3px)}
@@ -836,13 +839,17 @@ function openReview(){
  touchDay();drawLesson();
 }
 function closeLesson(){LS=null;$('#ovl').innerHTML='';tts?.stop?.();render()}
-function stepText(s){
- const strip=h=>String(h).replace(/<[^>]+>/g,'');
- if(s.t==='q')return s.q+'. '+s.o.join('، ');
- if(s.t==='sort'||s.t==='order')return s.q+' '+s.items.map(x=>Array.isArray(x)?x[0]:x).join('، ');
- if(Array.isArray(s.x))return s.x.map(strip).join(' ')+(s.after?' '+s.after:'');
- return strip(s.x)+(s.after?' '+s.after:'');
+function stepSay(s){
+ const $$=q=>[...document.querySelectorAll(q)],h2=$('.ov .body h2');
+ if(s.t==='q')return [{t:s.q,el:h2},...LS.order.map(k=>({t:s.o[k],el:$(`.opt[data-k="${k}"]`)}))];
+ if(s.t==='sort')return [{t:s.q,el:h2},...LS.order.map(k=>({t:s.items[k][0],el:$(`.srow[data-k="${k}"]`)}))];
+ if(s.t==='order')return [{t:s.q,el:h2},...$$('#pool .opt').map(o=>({t:o.textContent,el:o}))];
+ if(s.t==='m')return ['مهمة صغيرة في الحياة الحقيقية.',{t:s.x,el:$('.ov .pc .scene')}];
+ const els=$$(s.t==='s'?'.ov .scene p':'.ov .rule li');
+ return [...s.x.map((x,k)=>({t:x,el:els[k]})),s.after];
 }
+/* قراءة التصحيح بعد الجواب، مع إضاءة الإجابة الصحيحة إن ظهرت */
+function sayFb(el){if(tts&&autoOn()&&$('#fb'))tts.say({t:$('#fb').textContent,el})}
 /* القراءة بالصوت تلقائياً لعمر 5–7 (الأهل يقدرون يغيّرونها من الإعدادات) */
 const autoOn=()=>S.autoplay===undefined?S.age==='5':!!S.autoplay;
 function drawLesson(){
@@ -871,8 +878,8 @@ function drawLesson(){
  fadeImgs();
  $('#lx').onclick=closeLesson;
  $('#lprev')?.addEventListener('click',()=>{LS.i--;drawLesson();$('.ov')?.scrollTo(0,0)});
- if($('#lspk'))$('#lspk').onclick=()=>tts.speak(stepText(s),{language:'ar'}).catch(()=>{});
- $('#lnext').onclick=()=>{if((s.t==='sort'||s.t==='order')&&!LS.ok)return checkAct(s);LS.i++;drawLesson();$('.ov')?.scrollTo(0,0)};
+ if($('#lspk'))$('#lspk').onclick=()=>tts.busy()?tts.stop():tts.say(stepSay(s));
+ $('#lnext').onclick=()=>{if((s.t==='sort'||s.t==='order')&&!LS.ok){checkAct(s);return sayFb()}LS.i++;drawLesson();$('.ov')?.scrollTo(0,0)};
  if(s.t==='sort'||s.t==='order'){LS.qs++;LS.tried=false;bindAct(s)}
  if(s.t==='q'){LS.qs++;
   $('.opts').addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o||LS.ok)return;
@@ -894,9 +901,10 @@ function drawLesson(){
     LS.ok=true;nb.disabled=false;nb.textContent='التالي';opts.forEach(x=>x.disabled=true)}
    else{o.classList.add('no');o.disabled=true;
     $('#fb').innerHTML=`<div class="fb no">${esc(s.w)} ${g('جرّب','جرّبي')} مرة أخرى.</div>`}
+   sayFb($('.opt.ok'));
   });
  }
- if(tts&&autoOn())tts.speak(stepText(s),{language:'ar'}).catch(()=>{});
+ if(tts&&autoOn())tts.say(stepSay(s));
 }
 const ACT={sort:1,order:1,q:1};
 function bindAct(s){
@@ -938,7 +946,7 @@ function drawDone(){
   <h1>${g('أحسنت','أحسنتِ')} يا ${nick()}!</h1><div class="stars">${IL.star}</div>
   <p class="scene">${LS.wrong?'ما أخطأت فيه سيعود لك بعد يوم لتتمرّن عليه.':'ثبّتّ كل الأسئلة. ستعود بعد أيام أطول.'}</p>
   <div style="margin-top:22px"><button class="btn acc wide" id="ldone">العودة إلى المسار</button></div></div></div>`;
-  fadeImgs();$('#ldone').onclick=closeLesson;return}const ms=Math.min(Date.now()-LS.t0,30*60e3);
+  fadeImgs();$('#ldone').onclick=closeLesson;if(tts&&autoOn())tts.say([...document.querySelectorAll('.cele h1,.cele p.scene')].map(e=>e.textContent));return}const ms=Math.min(Date.now()-LS.t0,30*60e3);
  /* عمر 5–7: لا تُنقص النجوم بسبب الأخطاء */
  const st=S.age==='5'||!LS.qs?3:Math.max(1,3-Math.min(2,LS.wrong));
  const prev=S.done[l.id];
@@ -957,6 +965,7 @@ function drawDone(){
  <div class="card" style="text-align:start;margin-top:18px"><b>ماذا سيرى أهلك؟</b><p class="small muted" style="margin:4px 0 0">أنك أنهيت هذا الدرس، وسؤالاً واحداً ليتحدثوا معك عنه. لا يرون إجاباتك.</p></div>
  <div style="margin-top:22px"><button class="btn acc wide" id="ldone">العودة إلى المسار</button></div></div></div>`;
  fadeImgs();$('#ldone').onclick=closeLesson;
+ if(tts&&autoOn())tts.say([...document.querySelectorAll('.cele h1,.cele p.scene')].map(e=>e.textContent));
 }
 
 /* ---------- games ---------- */
@@ -1095,6 +1104,7 @@ function vParent(){
  <div class="chips" id="slim" role="group" aria-labelledby="slbl">${[[0,'بلا حد'],[15,'15 دقيقة'],[20,'20 دقيقة'],[30,'30 دقيقة']].map(([v,n])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${(S.limit||0)===v}">${n}</button>`).join('')}</div>
  <p class="small muted" style="margin:8px 0 0">عند الوصول إلى الحد تظهر شاشة «وقت الراحة» بعد نهاية الدرس الجاري، بلا قطع في منتصف سؤال.</p>
  <label class="consent" style="margin-top:12px"><input type="checkbox" id="sauto" ${autoOn()?'checked':''}><span>قراءة الدروس بالصوت تلقائياً</span></label>
+ ${tts?'':`<div class="card novoice" style="margin-top:10px"><b>هذا الجهاز لا يحتوي على صوت عربي للقراءة</b><p class="small" style="margin:6px 0 0">لذلك لا يظهر زر السماعة في الدروس. لتثبيته:<br>أندرويد: الإعدادات ← النظام أو الإدارة العامة ← اللغة ← تحويل النص إلى كلام ← محرّك Google ← تثبيت بيانات الصوت ← العربية.<br>آيفون وآيباد: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية.<br>ثم أعيدوا فتح التطبيق.</p></div>`}
  <div class="row" style="margin-top:16px"><button class="btn" id="ssave">حفظ</button><button class="btn ghost" id="sout">خروج من لوحة الأهل</button></div></div>
  <details class="card" style="margin-top:14px"><summary>ما الذي نحفظه عن طفلك؟</summary><p class="small">اسم مستعار، والفئة العمرية، وصيغة المخاطبة، والدروس والألغاز التي أنهاها، وواجباته، ومحادثاته مع رفيق إن شغّلته (تُحذف تلقائياً بعد 30 يوماً). لا اسم حقيقي، ولا صور، ولا موقع، ولا رقم هاتف. وتاريخ موافقتك: ${esc(new Date(S.consentAt).toLocaleDateString('ar-IQ'))}.</p>
  <button class="btn ghost" id="sreset" style="font-size:15px">حذف كل بيانات طفلي</button></details>
@@ -1412,12 +1422,32 @@ function bind(){
 
 
 /* ---------- start ---------- */
-/* القراءة بالصوت من المتصفح نفسه، إن وُجد فيه صوت عربي */
+/* القراءة بالصوت من المتصفح نفسه، إن وُجد فيه صوت عربي.
+   tts.say() تأخذ نصاً أو قائمة {t,el}: تقرأ جملة جملة (كروم على أندرويد يقطع الكلام الطويل)،
+   وتضيء العنصر el وقت قراءته، حتى يعرف الطفل أي صورة تقابل الكلمة. */
 (function(){
  if(!('speechSynthesis' in window))return;
- const voice=()=>speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));
- const w={speak(t){return new Promise(res=>{const v=voice();if(!v)return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.95;u.onend=u.onerror=()=>res();speechSynthesis.speak(u)})},stop(){speechSynthesis.cancel()}};
- const chk=()=>{if(!tts&&voice()){tts=w;if(LS)drawLesson()}};
+ const pick=()=>{const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));return vs.find(v=>v.localService)||vs[0]};
+ const parts=t=>String(t).replace(/<[^>]+>/g,'').split(/(?<=[.!؟?])\s+/).map(x=>x.trim()).filter(Boolean);
+ let run=0;
+ const off=()=>{document.querySelectorAll('.say').forEach(e=>e.classList.remove('say'));document.body.classList.remove('talking')};
+ const one=(it,my)=>new Promise(res=>{
+  const v=pick();if(!v||my!==run)return res();
+  const u=new SpeechSynthesisUtterance(it.t);u.voice=v;u.lang=v.lang;u.rate=S.age==='5'?.85:.95;
+  let done=false,tm=0;const fin=()=>{if(done)return;done=true;clearTimeout(tm);it.el?.classList.remove('say');res()};
+  /* بعض المتصفحات لا تطلق onend أحياناً، فلا ننتظر للأبد */
+  tm=setTimeout(fin,2500+it.t.length*130);
+  u.onend=u.onerror=fin;it.el?.classList.add('say');speechSynthesis.speak(u)});
+ const w={
+  say(x){const my=++run;speechSynthesis.cancel();off();
+   const list=(Array.isArray(x)?x:[x]).filter(Boolean).flatMap(i=>typeof i==='string'?parts(i).map(t=>({t})):parts(i.t).map(t=>({t,el:i.el})));
+   if(!list.length)return Promise.resolve();
+   document.body.classList.add('talking');
+   return list.reduce((p,it)=>p.then(()=>my===run?one(it,my):0),Promise.resolve()).finally(()=>{if(my===run)off()})},
+  stop(){run++;speechSynthesis.cancel();off()},
+  busy:()=>document.body.classList.contains('talking')
+ };
+ const chk=()=>{if(!tts&&pick()){tts=w;if(LS)drawLesson()}};
  chk();speechSynthesis.addEventListener?.('voiceschanged',chk);
 })();
 
