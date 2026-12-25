@@ -259,11 +259,15 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:800;min-height:48px;disp
 .bub.c{background:var(--p-500);color:#fff;border-start-end-radius:6px;align-self:flex-end}
 .bub.typing{color:var(--soft)}
 .rrow{display:flex;gap:8px;align-items:flex-end}.rrow .raf{width:48px;flex:none}
-.chatf{position:sticky;bottom:96px;display:flex;gap:10px;background:#fff;padding:10px 0}
+.chat>:last-child{scroll-margin-bottom:270px}
+.chatf{position:sticky;bottom:96px;z-index:2;display:flex;gap:10px;background:#fff;padding:10px 0}
+.chatf::after{content:'';position:absolute;inset:100% 0 auto;height:96px;background:#fff}
 .chatf textarea{flex:1;min-height:56px;max-height:140px;resize:none;border:2px solid var(--p-200);border-radius:20px;padding:12px 16px;font:inherit}
 .starters{display:flex;flex-wrap:wrap;gap:10px}
 body[data-age="5"] .starters{flex-direction:column}
 body[data-age="5"] .starters .chip{min-height:72px;text-align:start;font-size:1.05em}
+body[data-age="5"] .starters.more{flex-flow:row nowrap;overflow-x:auto;padding-bottom:6px}
+body[data-age="5"] .starters.more .chip{min-height:56px;flex:none;font-size:.9em}
 .flagw{border:2px solid oklch(.7 .16 50);background:oklch(.96 .04 60)}
 .flagp{border:2px solid var(--gold);background:oklch(.96 .05 90)}
 /* ---------- games ---------- */
@@ -1350,9 +1354,8 @@ function vRafiq(){
  ${RAF.busy?`<div class="rrow">${rafiq()}<div class="bub r typing">رفيق يفكّر…</div></div>`:''}
  </div>
  ${RAF.err?`<p class="err small" role="alert">${esc(RAF.err)}</p>`:''}
- ${RAF.loaded&&(!RAF.msgs.length||S.age==='5')?`<div class="starters">${st.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}
- ${S.age==='5'?'':`<form class="chatf" id="chatf"><label class="sr" for="chatin" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">رسالتك لرفيق</label><textarea id="chatin" maxlength="500" rows="1" placeholder="${g('اكتب','اكتبي')} سؤالك…" ${RAF.busy?'disabled':''}></textarea><button class="btn acc" type="submit" ${RAF.busy?'disabled':''}>أرسل</button></form>`}
- <p class="small muted">أهلك يقدرون يشوفون محادثاتك مع رفيق. لا ${g('تكتب','تكتبين')} اسمك الحقيقي أو عنوانك أو رقمك أو اسم مدرستك. رفيق برنامج ذكي ويمكن يغلط أحياناً.</p>`;
+ ${RAF.loaded&&(!RAF.msgs.length||S.age==='5')?`<div class="starters${RAF.msgs.length?' more':''}">${st.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}
+ <form class="chatf" id="chatf"><label class="sr" for="chatin" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">رسالتك لرفيق</label><textarea id="chatin" maxlength="500" rows="1" placeholder="${g('اكتب','اكتبي')} سؤالك…" ${RAF.busy?'disabled':''}></textarea><button class="btn acc" type="submit" ${RAF.busy?'disabled':''}>أرسل</button></form>`;
 }
 async function sendRafiq(text){
  text=text.trim().slice(0,500);if(!text||RAF.busy)return;
@@ -1387,7 +1390,7 @@ function rafiqParentHtml(){
  <li>رسائل طفلك تُرسل إلى خدمة Claude من شركة Anthropic حتى تكتب الرد، ولا تُستخدم لتدريبها.</li>
  <li>تشوف كل المحادثات هنا، وتُحذف تلقائياً بعد 30 يوماً.</li>
  <li>حد أقصى 20 رسالة لكل طفل باليوم.</li>
- <li>رفيق يقول لطفلك إنه برنامج كمبيوتر وليس إنساناً، وإذا كتب طفلك شي عن إيذاء النفس أو من يؤذيه أو معلومات شخصية يرد عليه بردّ ثابت ويظهر لك هنا مع شارة «جديدة».</li>
+ <li>إذا سأل طفلك رفيق هل هو إنسان، يجاوبه بصدق إنه مساعد ذكي وليس إنساناً. وإذا كتب طفلك شي عن إيذاء النفس أو من يؤذيه أو معلومات شخصية يرد عليه بردّ ثابت ويظهر لك هنا مع شارة «جديدة».</li>
  <li>رفيق برنامج ذكي ويمكن يغلط أحياناً، فلا يغني عن المعلم أو الأهل.</li></ul>
  <button class="btn ${on?'ghost':'acc'}" id="rtog">${on?'إيقاف رفيق':'شغّل رفيق لطفلي'}</button></div>
  ${on?`${fl.length?`<div class="card flagw" style="margin-top:14px"><b>انتبه: رسائل تحتاج انتباهك</b>${fl.slice(-5).map(m=>`<p style="margin:8px 0 0">«${esc(m.body)}»<br><span class="small muted">${esc(new Date(m.created_at).toLocaleString('ar-IQ'))} · ${m.flag==='worry'?'قد يحتاج طفلك للحديث معك':'شارك معلومة شخصية'}</span></p>`).join('')}</div>`:''}
