@@ -94,6 +94,17 @@ body[data-age="5"] nav.tabs button{min-width:64px;height:64px;flex:1 1 0;max-wid
 body[data-age="5"] nav.tabs .ni{width:64px;height:64px}
 body[data-age="5"] nav.tabs .ni svg{width:30px;height:30px}
 body[data-age="5"] nav.tabs button[aria-current=page]{padding-inline-end:0}
+/* الموبايلات الضيقة: الأزرار تتقاسم العرض حتى لا يخرج آخر زر من الشريط */
+@media(max-width:411px){
+ nav.tabs .in{gap:4px}
+ nav.tabs button{min-width:0;flex:1 1 44px;font-size:15px;gap:4px}
+ nav.tabs .ni,body[data-age="5"] nav.tabs .ni{width:auto}
+ nav.tabs button[aria-current=page]{flex:0 0 auto;padding-inline:12px}
+ body[data-age="5"] nav.tabs button{min-width:0}
+ body[data-age="5"] nav.tabs button[aria-current=page]{flex:1 1 0;padding-inline:0}
+ nav.tabs button[aria-current=page] .ni{width:auto}
+}
+@media(max-width:339px){nav.tabs button[aria-current=page]{flex:1 1 44px;padding-inline:0}nav.tabs button[aria-current=page] .ni+span{display:none}}
 /* ---------- home ---------- */
 .cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 6px}
 .cat{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;padding:16px;font-weight:800;font-size:20px;line-height:1.3;color:var(--ink);min-height:var(--tap);cursor:pointer;font-family:inherit}
@@ -121,7 +132,7 @@ body[data-age="5"] nav.tabs button[aria-current=page]{padding-inline-end:0}
 .lvlhd{display:flex;align-items:center;gap:14px;margin:0 0 6px}
 .lvlhd h1{margin:0;flex:1}
 .river{position:relative;width:100%;max-width:420px;margin:0 auto}
-.river svg{position:absolute;inset:0;width:100%;height:100%}
+.river>svg{position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;width:150px;text-align:center;font-family:inherit;color:var(--ink)}
 .node .c{width:72px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#fff;border-bottom:7px solid var(--kd);font-weight:800;font-size:28px;position:relative}
 body[data-age="5"] .node .c{width:84px;height:78px}
