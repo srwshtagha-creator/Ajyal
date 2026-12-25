@@ -409,5 +409,7 @@ P.push(
  [/^صديق · (\d+) نجمة هذا الموسم$/,(m,a)=>`Friend · ${a} stars this season`],
  [/^(.+) (?:عبر|عبرت) المرحلة (\d+) في تحدّي (.+)\.$/,(m,a,b,c)=>`${a} passed stage ${b} in the ${t(c)} challenge.`]
 );
+// قبل الأنماط العامة، حتى لا يلتقطها نمط أعمّ ويترك نصفها بالعربي
+P.unshift([/^(.+) (?:أنهى|أنهت) واجب ([^:]+): «(.+)»\.$/,(m,a,b,c)=>`${a} finished their ${t(b)} homework: \u201c${t(c)}\u201d.`]);
 window.AJ_EN={t(s){if(D[s]!=null)return D[s];for(const [re,f] of P){const m=s.match(re);if(m)return f(...m)}const q=s.split('، ');if(q.length>1&&q.every(x=>D[x]!=null))return q.map(x=>D[x]).join(', ');return s}};
 })();
