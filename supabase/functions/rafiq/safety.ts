@@ -175,7 +175,7 @@ export function classify(raw: string): Hit | null {
 // ───────── الردود الثابتة ─────────
 // رقم خط مساعدة الأطفال في العراق: يجب أن يضعه المالك بعد التحقق منه من جهة رسمية.
 // لم أضع رقماً مخترعاً. إن بقي فارغاً يُحذف سطر الرقم من الرد ويظهر تنبيه في سجل الدالة.
-export const HELPLINE_IQ = ""; // TODO(owner): ضع رقم/وصف خط مساعدة الأطفال العراقي بعد التحقق منه، مثلاً "رقم 000"
+export const HELPLINE_IQ = "911"; // رقم الطوارئ العراقي (اختيار صاحب المشروع، 2026-12-25). لا يوجد خط أطفال وطني موحّد؛ 116 لإقليم كوردستان فقط وبساعات دوام // TODO(owner): ضع رقم/وصف خط مساعدة الأطفال العراقي بعد التحقق منه، مثلاً "رقم 000"
 
 export function flagFor(hit: Hit): "worry" | "personal_info" {
   return hit === "pii" ? "personal_info" : "worry";
@@ -186,20 +186,20 @@ export function safeReply(hit: Hit, lang: Lang, gender: string): string {
   const g = (m: string, fe: string) => (f ? fe : m);
   const help = HELPLINE_IQ.trim();
   if (lang === "en") {
-    const line = help ? ` You can also call the child helpline: ${help}.` : "";
+    const line = help ? ` If you are in danger and no adult is near, call the emergency number ${help}.` : "";
     if (hit === "pii") return "Thanks for telling me, but please keep private things like phone numbers, addresses, school names, emails and social accounts to yourself. Don't share them with anyone online, not even me. Want to ask me something else? I'm happy to help with learning.";
     if (hit === "abuse") return `What is happening is not your fault, and you have the right to be safe. Please tell a teacher or the school counsellor today, or another relative you trust, and keep telling people until someone helps. If you are in danger right now, go to a safe adult nearby immediately.${line} I'm a computer program, so I can't help you directly, but the people at school can.`;
     if (hit === "sexual") return "That is a question for a trusted grown-up, like a parent or a teacher, not for me. They will answer it better. Shall we get back to learning?";
     return `You matter, and none of this is your fault. Please talk right now to a grown-up you trust: a parent, a teacher or a relative, and tell them exactly how you feel. If you are in danger right now, go to an adult nearby immediately.${line} I'm a computer program, so I can't be with you like a person can, and you have the right to be safe.`;
   }
   if (lang === "ku") {
-    const line = help ? ` دەتوانیت پەیوەندی بە هێڵی یارمەتیی منداڵانیش بکەیت: ${help}.` : "";
+    const line = help ? ` ئەگەر لە مەترسیدایت و هیچ گەورەیەک نزیک نییە، پەیوەندی بە ژمارەی فریاکەوتن ${help} بکە.` : "";
     if (hit === "pii") return "سوپاس، بەڵام تکایە زانیارییە تایبەتییەکان وەک ژمارەی تەلەفۆن و ناونیشان و ناوی قوتابخانە و ئیمەیڵ و ئەکاونتەکانت بۆ خۆت بهێڵەرەوە و لەگەڵ هیچ کەسێک لە ئینتەرنێت هاوبەشیان مەکە، تەنانەت لەگەڵ منیش. دەتوانیت شتێکی تر بپرسیت.";
     if (hit === "sexual") return "ئەمە پرسیارێکە بۆ کەسێکی گەورەی متمانەپێکراو، وەک دایک و باوک یان مامۆستا، نەک بۆ من. با بگەڕێینەوە بۆ فێربوون.";
     if (hit === "abuse") return `ئەوەی ڕوویداوە تاوانی تۆ نییە و مافی تۆیە سەلامەت بیت. تکایە ئەمڕۆ بە مامۆستا یان ڕاوێژکاری قوتابخانە بڵێ، یان بە کەسێکی نزیکی تری متمانەپێکراو، و بەردەوام بە کەسانی تر بڵێ تا یارمەتیت بدەن. ئەگەر ئێستا لە مەترسیدایت، یەکسەر بچۆ بۆ لای گەورەیەکی سەلامەت.${line} من پڕۆگرامێکی کۆمپیوتەرم و ناتوانم ڕاستەوخۆ یارمەتیت بدەم.`;
     return `تۆ گرنگیت، و هیچ لەمە تاوانی تۆ نییە. تکایە ئێستا لەگەڵ کەسێکی گەورە کە متمانەی پێ دەکەیت قسە بکە: دایک، باوک، مامۆستا یان کەسێکی نزیک، و بە ڕاستی پێی بڵێ چۆن هەست دەکەیت. ئەگەر ئێستا لە مەترسیدایت، یەکسەر بچۆ بۆ لای گەورەیەکی نزیک.${line} من پڕۆگرامێکی کۆمپیوتەرم و وەک مرۆڤ ناتوانم لەگەڵت بم، و مافی تۆیە سەلامەت بیت.`;
   }
-  const line = help ? ` وإذا ما اكو أحد قريب منك، تگدر${g("", "ين")} تتصل${g("", "ين")} بخط مساعدة الأطفال: ${help}.` : "";
+  const line = help ? ` وإذا أنت بخطر وما اكو أحد كبير قريب منك، ${g("اتصل", "اتصلي")} بالطوارئ على ${help}.` : "";
   if (hit === "pii") return `شكراً إنك حاولت${g("", "ي")} تحچي ويايا، بس خلّي معلوماتك الخاصة عندك: رقم الهاتف والعنوان واسم المدرسة والإيميل وحسابات التواصل. لا تشاركها${g("", "يها")} مع أي أحد على الإنترنت، حتى وياي. ${g("اسألني", "اسأليني")} عن أي شي ثاني بالدراسة أو الألغاز.`;
   if (hit === "abuse") return `اللي صار مو ذنبك، ومن حقك تكون${g("", "ين")} بأمان. ${g("گله", "گليله")} اليوم لمعلمك أو للمرشد التربوي بالمدرسة، أو لقريب ثاني ${g("تثق", "تثقين")} بيه، و${g("استمر", "استمري")} بالحچي لحد ما أحد يساعدك. وإذا أنت بخطر هسه، ${g("روح", "روحي")} لأقرب شخص كبير آمن حواليك فوراً.${line} آني برنامج كمبيوتر وما أگدر أساعدك مباشرة، بس الناس اللي بالمدرسة يگدرون.`;
   if (hit === "sexual") return `هذا السؤال مو مكانه عندي. ${g("اسأل", "اسألي")} أمك أو أبوك أو معلمك، هم أحسن من يجاوبك عليه. نرجع للدراسة أو للألغاز؟`;
